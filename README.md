@@ -8,6 +8,7 @@ A zero-dependency, zero-heap Discord library written in pure C.
 - [x] HMAC-SHA256
 - [ ] HKDF-HMAC-SHA256
 - [ ] ChaCha20-Poly1305
+- [ ] HTTP Parsing
 - [ ] WebSocket (WSS)
 - [ ] Discord Gateway
 
