@@ -4,10 +4,6 @@
 #include "constants.h"
 #include "types.h"
 
-#define TWO_BYTE (ONE_BYTE * 2)
-#define THREE_BYTE (ONE_BYTE * 3)
-#define FOUR_BYTE (ONE_BYTE * 4)
-
 #define WORD_BITS 32
 #define SHA256_BLOCK_SIZE 64
 #define SHA256_DIGEST_SIZE 32

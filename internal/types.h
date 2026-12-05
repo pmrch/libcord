@@ -17,6 +17,10 @@ typedef int8_t  i8;
 typedef void (*Destructor)(void *);
 typedef u64 fe51[LIMBS];
 
+typedef const u8 *ro_bytes;
+typedef const u8 *restrict ro_bytes_r;
+typedef const char *restrict const str_ref;
+
 typedef struct {
     Destructor  func;
     void       *obj;
