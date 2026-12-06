@@ -6,8 +6,10 @@ A zero-dependency, zero-heap Discord library written in pure C.
 - [x] Custom DNS Resolver
 - [x] TLS 1.3 (Handshake up to ServerHello)
 - [x] HMAC-SHA256
-- [ ] HKDF-HMAC-SHA256
-- [ ] ChaCha20-Poly1305
+- [x] HKDF-HMAC-SHA256
+- [x] ChaCha20 (differential fuzzed against libsodium)
+- [ ] Poly1305
+- [ ] ChaCha20-Poly1305 AEAD
 - [ ] HTTP Parsing
 - [ ] WebSocket (WSS)
 - [ ] Discord Gateway
