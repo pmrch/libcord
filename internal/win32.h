@@ -34,10 +34,7 @@ typedef char       *timeout_t;
 #pragma comment(lib, "ws2_32.lib")
 #include <WinSock2.h>
 
-#define sock_close(fd) do {\
-    closesocket(sock_fd); \
-} while (0)
-
+#define sock_close(sock_fd) do { closesocket(sock_fd); } while (0)
 #define RSOCK_TYPE SOCK_DGRAM
 
 #define SOCK_RECVFROM(s, buf, len, flags, from, fromlen) \
@@ -55,12 +52,18 @@ typedef char       *timeout_t;
 #define SOCK_CREATE_FAIL(sock_fd) ((sock_fd) == INVALID_SOCKET)
 #define SOCK_RECV_FAIL(recv_status) ((recv_status) == SOCKET_ERROR)
 
-#define INIT_SOCK() do { \
-    WSADATA wsaData; \
-    WSAStartup(MAKEWORD(2, 2), &wsaData); \
-} while (0)
-
 #define SOCK_CONN_FAIL(retcode) ((retcode) == SOCKET_ERROR)
 #define DESTROY_SOCK_FRAME() WSACleanup()
+
+#define INIT_SOCK() init_sock()
+static inline int init_sock() {
+    WSADATA wsaData;
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+        LOG_ERROR("%s", "Failed to setup socket frame! But I don't care, fuck you");
+        return -1;
+    }
+
+    return 0;
+}
 
 #endif

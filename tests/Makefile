@@ -17,6 +17,9 @@ all: $(TESTS)
 test_fe: test_fe.c ../deps/donna/curve25519_donna.o
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
+test_chacha20_diff: test_chacha20_diff.c
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS) -lsodium
+
 %: %.c
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
 

@@ -148,7 +148,7 @@ u16 build_client_hello(u8 *restrict buffer, const char *hostname, u16 hname_len,
     return offset;
 }
 
-i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u16 bufsize) {
+i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
     u16 offset_total = 0;
     if (buf == NULL) {
         LOG_ERROR("%s", "Passed TLS record output buffer was NULL");
@@ -156,7 +156,7 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u16 bufsize) {
     }
 
     i64 recvd = -1;
-    u16 size  = 0;
+    u64 size  = 0;
 
     do {
         recvd = SOCK_RECV(sock_fd, buf, FIVE, 0); // Receive just the header 5 bytes
@@ -165,17 +165,17 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u16 bufsize) {
             return -1;
         }
 
-        size = (u8)(buf[3] << ONE_BYTE) | buf[4];
+        size = (u16)(buf[3] << ONE_BYTE) | buf[4];
         offset_total += (u16)(recvd);
 
         if ((size + FIVE) > bufsize) {
-            LOG_ERROR("Buffer of size %u would overflow from %u bytes!", bufsize, size + FIVE);
+            LOG_ERROR("Buffer of size %lu would overflow from %lu bytes!", bufsize, size + FIVE);
             return -1;
         }
 
         recvd = SOCK_RECV(sock_fd, buf + offset_total, size, 0);
         if (SOCK_RECV_FAIL(recvd)) {
-            LOG_ERROR("Failed to receive %u bytes from socket, status: %li", size, recvd);
+            LOG_ERROR("Failed to receive %lu bytes from socket, status: %li", size, recvd);
             return -1;
         }
 

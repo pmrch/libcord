@@ -21,12 +21,11 @@ static inline u64  u128_shr51(u128 term1) { return (u64)(term1 >> LIMB_SIZE); }
 
 #endif
 
-void free_all(Freeable *objs, u64 num);
-
 // out must be at least be able to contain characters xxx.xxx.xxx.xxx
 // so it must be able to hold 16 characters including null-terminator
 void get_formatted_ipv4(u32 word, u8 *restrict out);
 
+// Generates cryptographically safe random bytes using the OS RNG
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
 static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len) {
@@ -80,6 +79,18 @@ static inline u64 u64_from_bytes_le(const u8 *restrict bytes) {
 static inline void u64_to_bytes(u64 value, u8 *restrict out) {
     for (u8 i = 1; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
     out[0] = value & MASK_BYTE;
+}
+
+// Bytes here is 4 bytes, the size of a 32-bit unsigned integer
+static inline u32 load_le32(const u8 *restrict bytes) {
+    return (u32)bytes[0] | ((u32)bytes[1] << ONE_BYTE) | ((u32)bytes[2] << TWO_BYTE) | ((u32)bytes[3] << THREE_BYTE);
+}
+
+static inline void store_le32(u32 input, u8 *restrict out) {
+    out[0] = input & MASK_BYTE;
+    out[1] = (input >> ONE_BYTE) & MASK_BYTE;
+    out[2] = (input >> TWO_BYTE) & MASK_BYTE;
+    out[3] = (input >> THREE_BYTE) & MASK_BYTE;
 }
 
 // Helper to convert hex ASCII character to 4-bit integer

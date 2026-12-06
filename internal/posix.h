@@ -20,9 +20,8 @@
 typedef struct timespec tspec;
 
 typedef struct {
-    tspec   start;
-    tspec   end;
-    double *extra;
+    tspec start;
+    tspec end;
 } Timer;
 
 typedef const u8 *packet_t;
@@ -36,12 +35,10 @@ static inline double get_clk_ns(tspec *start, tspec *end) {
     recvfrom((s), (buf), (len), (flags), (from), (fromlen))
 
 #define SOCK_RECV(sock_fd, buf, len, flags) \
-    recv((sock_fd), (u8 *)(buf), (u16)(len), (flags))
+    recv((sock_fd), (u8 *)(buf), (u64)(len), (flags))
 
 #define RSOCK_TYPE (SOCK_DGRAM | SOCK_CLOEXEC)
-#define sock_close(fd) do {\
-    close(sock_fd); \
-} while (0)
+#define sock_close(sock_fd) do { close(sock_fd); } while (0)
 
 #define SOCKOPT_TIMEOUT_RECV(sock_fd, secs, failed) do {\
     struct timeval tv = {0}; \

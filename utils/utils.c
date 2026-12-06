@@ -11,21 +11,6 @@ static inline void ipv4_word_to_bytes(u32 word, u8 *restrict bytes) {
     bytes[3] = word & IPV4;
 }
 
-void free_all(Freeable *objs, u64 num) {
-    if (objs == NULL) { return; }
-
-    for (u64 i = 0; i < num; i++) {
-        Freeable fr_obj = objs[i];
-        if (fr_obj.func == NULL || fr_obj.obj == NULL) { continue; }
-
-        LOG_VERBOSE("Freeing %s at %p", fr_obj.name, fr_obj.obj);
-        const void *addr = fr_obj.obj;
-        fr_obj.func(fr_obj.obj);
-
-        LOG_VERBOSE("Freed object at %p", addr);
-    }
-}
-
 // out parameter must be able to hold 16 characters including null-terminator
 void get_formatted_ipv4(u32 word, u8 *restrict out) {
     if (word == 0) { LOG_WARN("%s", "Input IPv4 word was 0, potentially a mistake, unless intentetional."); }

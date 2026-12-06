@@ -59,8 +59,8 @@ bin:
 	$(MAKE) bin/cdc
 	@strip bin/cdiscord
 
-test: static
-	$(MAKE) static
+test: clean get_donna
+	@bear -- $(MAKE) lib_static
 	$(MAKE) -C tests test
 
 tester:
