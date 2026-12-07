@@ -2,11 +2,15 @@
 #define UTILS_H
 
 #include "constants.h"
+#include "log.h"
 #include "types.h"
+#include <stdlib.h>
 #include <string.h>
 
 static const char HEX_TABLE[BITS16]       = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
 static const char HEX_TABLE_UPPER[BITS16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+
+#define EXECUTE_SCOPED
 
 #if !defined(__SIZEOF_INT128__)
 u128 u128_add(u128 left, u128 right);
@@ -28,19 +32,24 @@ void get_formatted_ipv4(u32 word, u8 *restrict out);
 // Generates cryptographically safe random bytes using the OS RNG
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
-static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len) {
-    memset(hexbuf, 0, hexbuf_len);
-    if ((buflen * 2) + 1 > hexbuf_len) { return FALSE; }
+static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len, char *restrict *out) {
+    char *local_buf = hexbuf;
+    u64   local_off = 0;
 
-    uint64_t local_off = 0;
-    for (uint64_t i = 0; i < buflen; i++) {
-        uint8_t cur_byte = buffer[i];
+    u64 required = (buflen * 2) + 1;
+    if (required > hexbuf_len) { LOG_WARN("%s", "Truncating hex output"); }
+    memset(local_buf, 0, hexbuf_len);
 
-        hexbuf[local_off++] = HEX_TABLE[(cur_byte >> 4) & MASK_NIBBLE];
-        hexbuf[local_off++] = HEX_TABLE[cur_byte & MASK_NIBBLE];
+    for (u64 i = 0; i < buflen; i++) {
+        if (i > (hexbuf_len - 2)) { break; }
+
+        u8 cur_byte = buffer[i];
+
+        local_buf[local_off++] = HEX_TABLE[(cur_byte >> 4) & MASK_NIBBLE];
+        local_buf[local_off++] = HEX_TABLE[cur_byte & MASK_NIBBLE];
     }
 
-    hexbuf[local_off] = '\0';
+    local_buf[local_off] = '\0';
     return TRUE;
 }
 

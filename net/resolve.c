@@ -77,7 +77,6 @@ static inline void print_encoded(const u8 *encoded, u64 len) {
 }
 
 static inline void create_packet(u8 *restrict encoded, Lengths *lens, u8 *restrict packet) {
-    // Allocate buffer
     // clang-format off
     u64 pk_size = sizeof(Header) + lens->encode_len + sizeof(Question);
     lens->packet_size = (socklen_t)pk_size;
@@ -201,7 +200,7 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
 
     create_packet(encoded, &lens, packet);
     print_encoded(encoded, lens.encode_len);
-    u8 ansbuf[UINT16_MAX] = {0};
+    u8 ansbuf[1 << TWELVE] = {0};
 
     // Receive the answer if possible
     u64 answer = get_answer(sock_fd, (packet_t)packet, lens.packet_size, in_addr, (answer_t)ansbuf);

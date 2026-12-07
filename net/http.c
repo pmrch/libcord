@@ -8,19 +8,18 @@
 #include "sha256.h"
 #include "tls.h"
 #include "utils.h"
+
 #include <stdlib.h>
 
 #define HTTPS_PORT 443
 #define CIPHER_KEY 0x13
 #define IV_SIZE 12
 
-#define EXECUTE_SCOPED
-
 #define HKDF_EXTRACT(salt, out, ikm) \
     hkdf_extract((salt), (salt) == NULL ? 0 : sizeof((salt)), (out), sizeof((out)), (ikm), sizeof((ikm)))
 
 #define HKDF_EXPAND_LABEL(secret, label, context, out) \
-    hkdf_expand_label((secret), sizeof((secret)), (label), (context), context == NULL ? 0 : sizeof((context)), (out), sizeof((out)))
+    hkdf_expand_label((secret), sizeof((secret)), (label), (context), (context) == NULL ? 0 : sizeof((context)), (out), sizeof((out)))
 
 typedef struct {
     u8 shared[HASH_LEN];
@@ -102,14 +101,11 @@ static i8 decode_server_pubkey(const u8 *restrict buf, u16 resp_len, u8 *restric
 }
 
 static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, u64 maxlen, i64 *restrict b_received) {
-    char hexbuf[BITS64 << 3] = {0};
-
     u8  found_data     = 0;
     i64 bytes_received = 0;
 
     do {
         bytes_received = tls_record_recv(sock_fd, received, maxlen);
-        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
 
         if (bytes_received <= 0) {
             LOG_WARN("%s", "Failed to receive record, trying next");
@@ -147,7 +143,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
     // Update can safely be called on client_hello, as it already omits the 5-byte header
     sha256_init(&sha256);
     sha256_update(&sha256, client_hello, client_hello_len);
-    u8 received[BITS64 << 3] = {0};
+    u8 received[MAX_TLS_CIPHERTEXT_LEN] = {0};
 
     tls_record_send(sock_fd, TYPE_HANDSHAKE, client_hello, client_hello_len);
     i64 bytes_received = tls_record_recv(sock_fd, received, sizeof(received));
@@ -168,7 +164,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         encode_u_coordinate(shared_secret, shared_secret_field);
     }
 
-    buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
+    buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf), NULL);
     LOG_DEBUG("ServerHello: %s", hexbuf);
 
     buf_to_hex_upper(shared_secret, sizeof(shared_secret), hexbuf, sizeof(hexbuf));
@@ -187,7 +183,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         sha256_update(&sha256, received + FIVE, (u64)bytes_received - FIVE);
         sha256_final(&sha256, hello_hash);
 
-        buf_to_hex_ns(hello_hash, sizeof(hello_hash), hexbuf, (u64)bytes_received);
+        buf_to_hex_ns(hello_hash, sizeof(hello_hash), hexbuf, (u64)bytes_received, NULL);
         LOG_INFO("Hello hash was created: %s", hexbuf);
 
         EXECUTE_SCOPED {
@@ -216,20 +212,20 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         HKDF_EXPAND_LABEL(secrets.server_hs, "key", NULL, hskeys.server_key);
         HKDF_EXPAND_LABEL(secrets.server_hs, "iv", NULL, hskeys.server_iv);
 
-        buf_to_hex_ns(secrets.server_hs, sizeof(secrets.server_hs), hexbuf, sizeof(hexbuf));
+        buf_to_hex_ns(secrets.server_hs, sizeof(secrets.server_hs), hexbuf, sizeof(hexbuf), NULL);
         LOG_INFO("Server handshake hash was created: %s", hexbuf);
 
-        buf_to_hex_ns(hskeys.server_iv, sizeof(hskeys.server_iv), hexbuf, sizeof(hexbuf));
+        buf_to_hex_ns(hskeys.server_iv, sizeof(hskeys.server_iv), hexbuf, sizeof(hexbuf), NULL);
         LOG_INFO("Server IV: %s", hexbuf);
 
-        buf_to_hex_ns(hskeys.server_key, sizeof(hskeys.server_key), hexbuf, sizeof(hexbuf));
+        buf_to_hex_ns(hskeys.server_key, sizeof(hskeys.server_key), hexbuf, sizeof(hexbuf), NULL);
         LOG_INFO("Server Key: %s", hexbuf);
 
         u16 enc_len = get_application_data_len(sock_fd, received, sizeof(received), &bytes_received);
         LOG_DEBUG("%u bytes of wrapped data follows", enc_len);
 
-        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
-        LOG_DEBUG("Encrypted data: %s", hexbuf);
+        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf), NULL);
+        LOG_DEBUG("Encrypted data: %s | %li", hexbuf, bytes_received);
     }
 
     sock_close(sock_fd);
