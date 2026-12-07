@@ -4,7 +4,6 @@
 #include "constants.h"
 #include "log.h"
 #include "types.h"
-#include <stdlib.h>
 #include <string.h>
 
 static const char HEX_TABLE[BITS16]       = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
@@ -12,7 +11,7 @@ static const char HEX_TABLE_UPPER[BITS16] = {'0', '1', '2', '3', '4', '5', '6', 
 
 #define EXECUTE_SCOPED
 
-#if !defined(__SIZEOF_INT128__)
+#ifndef __SIZEOF_INT128__
 u128 u128_add(u128 left, u128 right);
 u128 u128_add_u64(u128 num_a, u64 num_b);
 
@@ -32,7 +31,7 @@ void get_formatted_ipv4(u32 word, u8 *restrict out);
 // Generates cryptographically safe random bytes using the OS RNG
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
-static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len, char *restrict *out) {
+static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len) {
     char *local_buf = hexbuf;
     u64   local_off = 0;
 

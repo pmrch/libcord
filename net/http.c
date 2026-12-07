@@ -164,7 +164,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         encode_u_coordinate(shared_secret, shared_secret_field);
     }
 
-    buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf), NULL);
+    buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
     LOG_DEBUG("ServerHello: %s", hexbuf);
 
     buf_to_hex_upper(shared_secret, sizeof(shared_secret), hexbuf, sizeof(hexbuf));
@@ -183,7 +183,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         sha256_update(&sha256, received + FIVE, (u64)bytes_received - FIVE);
         sha256_final(&sha256, hello_hash);
 
-        buf_to_hex_ns(hello_hash, sizeof(hello_hash), hexbuf, (u64)bytes_received, NULL);
+        buf_to_hex_ns(hello_hash, sizeof(hello_hash), hexbuf, (u64)bytes_received);
         LOG_INFO("Hello hash was created: %s", hexbuf);
 
         EXECUTE_SCOPED {
@@ -212,19 +212,19 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         HKDF_EXPAND_LABEL(secrets.server_hs, "key", NULL, hskeys.server_key);
         HKDF_EXPAND_LABEL(secrets.server_hs, "iv", NULL, hskeys.server_iv);
 
-        buf_to_hex_ns(secrets.server_hs, sizeof(secrets.server_hs), hexbuf, sizeof(hexbuf), NULL);
+        buf_to_hex_ns(secrets.server_hs, sizeof(secrets.server_hs), hexbuf, sizeof(hexbuf));
         LOG_INFO("Server handshake hash was created: %s", hexbuf);
 
-        buf_to_hex_ns(hskeys.server_iv, sizeof(hskeys.server_iv), hexbuf, sizeof(hexbuf), NULL);
+        buf_to_hex_ns(hskeys.server_iv, sizeof(hskeys.server_iv), hexbuf, sizeof(hexbuf));
         LOG_INFO("Server IV: %s", hexbuf);
 
-        buf_to_hex_ns(hskeys.server_key, sizeof(hskeys.server_key), hexbuf, sizeof(hexbuf), NULL);
+        buf_to_hex_ns(hskeys.server_key, sizeof(hskeys.server_key), hexbuf, sizeof(hexbuf));
         LOG_INFO("Server Key: %s", hexbuf);
 
         u16 enc_len = get_application_data_len(sock_fd, received, sizeof(received), &bytes_received);
         LOG_DEBUG("%u bytes of wrapped data follows", enc_len);
 
-        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf), NULL);
+        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
         LOG_DEBUG("Encrypted data: %s | %li", hexbuf, bytes_received);
     }
 
