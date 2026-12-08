@@ -127,4 +127,6 @@ static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset
     *offset = local_off;
 }
 
+void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len);
+
 #endif

@@ -193,6 +193,9 @@ static i64 receive_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_rea
 
     u64 remaining_bytes = bytes_to_read;
     while ((u64)received_total != bytes_to_read) {
+        u8 fits = sizeof(recv_buffer) >= remaining_bytes;
+        // current_recvd = SOCK_RECV(sock_fd, buf, (sizeof(recv_buffer) >= remaining_bytes) ? remaining_bytes :
+        // sizeof(recv_buffer), 0);
         if (sizeof(recv_buffer) >= remaining_bytes) {
             current_recvd = SOCK_RECV(sock_fd, recv_buffer, remaining_bytes, 0);
         } else {
@@ -216,10 +219,10 @@ static i64 receive_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_rea
         }
 
         memcpy(buf + received_total, recv_buffer, (u64)current_recvd);
-        LOG_DEBUG("Received total currently: %li", received_total);
-
         remaining_bytes -= (u64)current_recvd;
         received_total += current_recvd;
+
+        LOG_DEBUG("Received total currently: %li bytes", received_total);
         recv_retries = 0;
     }
 
@@ -251,7 +254,7 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
     }
 
     u32 bytes_to_receive = (u32)(buf[3] << ONE_BYTE | buf[4]);
-    LOG_DEBUG("Expected to receive %u bytes of TLS record", bytes_to_receive);
+    LOG_DEBUG("Expected to receive %u bytes of TLS record after header", bytes_to_receive);
     u64 receive_ceiling = bufsize - FIVE;
 
     u8 *buf_ptr = buf;
@@ -271,7 +274,8 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
         return total_received;
     }
 
-    return receive_exact(sock_fd, buf_ptr, bytes_to_receive) + FIVE;
+    total_received += receive_exact(sock_fd, buf_ptr, bytes_to_receive);
+    return total_received;
 }
 
 i64 tls_record_send(sock_type_t sock_fd, const u8 TYPE, const u8 *payload, u16 len) {

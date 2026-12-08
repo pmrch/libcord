@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "log.h"
+#include "types.h"
 
 #define ONE_HUNDRED 100ULL
 
@@ -46,4 +47,19 @@ void get_formatted_ipv4(u32 word, u8 *restrict out) {
     }
 
     out[offset - 1] = '\0';
+}
+
+void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len) {
+    FILE *out_bin = fopen(FILENAME, "wbe");
+    if (fwrite(src, 1, src_len, out_bin) != src_len) {
+        LOG_ERROR("Failed to write buffer to bin file %s", FILENAME);
+        return;
+    }
+
+    if (fflush(out_bin) != 0) {
+        LOG_ERROR("Failed to flush bytes to file %s", FILENAME);
+        (void)fclose(out_bin);
+    }
+
+    (void)fclose(out_bin);
 }

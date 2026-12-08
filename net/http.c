@@ -1,4 +1,5 @@
 #include "http.h"
+#include "chacha20.h"
 #include "constants.h"
 #include "crypt.h"
 #include "hkdf.h"
@@ -10,6 +11,7 @@
 #include "utils.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #define HTTPS_PORT 443
 #define CIPHER_KEY 0x13
@@ -96,7 +98,7 @@ static i8 decode_server_pubkey(const u8 *restrict buf, u16 resp_len, u8 *restric
     }
 
     offset += EIGHT; // Skip the extension type, length, name, kex len
-    for (u8 i = 0; i < (1 << FIVE); i++) { pubkey_out[i] = buf[offset + 1]; }
+    for (u8 i = 0; i < (1 << FIVE); i++) { pubkey_out[i] = buf[offset + i]; }
     return 0;
 }
 
@@ -145,6 +147,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
     sha256_update(&sha256, client_hello, client_hello_len);
     u8 received[MAX_TLS_CIPHERTEXT_LEN] = {0};
 
+    write_buf_to_file("ch.bin", client_hello, client_hello_len);
     tls_record_send(sock_fd, TYPE_HANDSHAKE, client_hello, client_hello_len);
     i64 bytes_received = tls_record_recv(sock_fd, received, sizeof(received));
 
@@ -162,8 +165,15 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         decode_server_pubkey(received, (u16)bytes_received, server_pubkey);
         curve25519(my_private_key, server_pubkey, shared_secret_field);
         encode_u_coordinate(shared_secret, shared_secret_field);
+
+        buf_to_hex_ns(my_private_key, FOUR_BYTE, hexbuf, sizeof(hexbuf));
+        LOG_DEBUG("Client private key: %s", hexbuf);
+
+        buf_to_hex_ns(server_pubkey, sizeof(server_pubkey), hexbuf, sizeof(hexbuf));
+        LOG_DEBUG("Server pubkey: %s", hexbuf);
     }
 
+    write_buf_to_file("sh.bin", received + FIVE, (u64)bytes_received - FIVE);
     buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
     LOG_DEBUG("ServerHello: %s", hexbuf);
 
@@ -171,7 +181,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
     LOG_DEBUG("Shared secret: %s", hexbuf);
 
     u8  hello_hash[BITS32];
-    u16 cipher = get_cipher(received, (u16)bytes_received);
+    u16 cipher = get_cipher(received + FIVE, (u16)bytes_received - FIVE);
 
     Secrets       secrets = {0};
     HandshakeKeys hskeys  = {0};
@@ -221,11 +231,25 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         buf_to_hex_ns(hskeys.server_key, sizeof(hskeys.server_key), hexbuf, sizeof(hexbuf));
         LOG_INFO("Server Key: %s", hexbuf);
 
+        // This is where we read past the ServerHello
         u16 enc_len = get_application_data_len(sock_fd, received, sizeof(received), &bytes_received);
         LOG_DEBUG("%u bytes of wrapped data follows", enc_len);
+        write_buf_to_file("rec.bin", received, (u64)bytes_received);
 
-        buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
-        LOG_DEBUG("Encrypted data: %s | %li", hexbuf, bytes_received);
+        // received[bytes_received - 1]
+        u8 aead_tag[TWO_BYTE] = {0};
+        memcpy(aead_tag, received + ((u64)bytes_received - 1 - sizeof(aead_tag)), sizeof(aead_tag));
+        u8 *plain = (u8 *)malloc(enc_len - TWO_BYTE);
+
+        ChaCha20State c_state = {0};
+        chacha20_init(&c_state, hskeys.server_key, 1, hskeys.server_iv);
+        chacha20_encrypt(&c_state, (char *)received + FIVE, enc_len - TWO_BYTE, plain);
+
+        // clang-format off
+        LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x", 
+            plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]); // clang-format on
+
+        free(plain);
     }
 
     sock_close(sock_fd);
