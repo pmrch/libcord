@@ -77,11 +77,20 @@ static i8 tcp_connect(sock_type_t sock_fd, saddr_in addr, socklen_t len) {
     return 0;
 }
 
+static inline u8 is_tls_version(const u8 *restrict buf) {
+    u16 val = (u16)((u16)buf[0] << ONE_BYTE | buf[1]);
+    if (val == TLS1_0 || val == TLS1_2 || val == TLS1_3) { return 1; }
+    return 0;
+}
+
 static i8 decode_server_pubkey(const u8 *restrict buf, u16 resp_len, u8 *restrict pubkey_out) {
     if (buf == NULL || pubkey_out == NULL) {
         LOG_ERROR("%s", "Cannot decode server pubkey, in or output buffer was NULL");
         return -1;
     }
+
+    if (buf[0] == TYPE_HANDSHAKE) { buf += FIVE; } // Skip the header
+    if (is_tls_version(buf)) { buf += 2; }         // Skip TLS version
 
     u8 first = 0;
     u8 other = 0;
@@ -248,6 +257,10 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         // clang-format off
         LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x", 
             plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]); // clang-format on
+
+        size_t n = enc_len - TWO_BYTE;
+        while (n > 0 && plain[n - 1] == 0) { n--; }
+        printf("inner content type: %02x\n", plain[n - 1]);
 
         free(plain);
     }
