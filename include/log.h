@@ -14,11 +14,11 @@
 #undef stderr
 #endif
 
-#define LOG_VERBOSE(fmt, ...) (LOG_LEVEL <= 0 ? log_internal("\x1b[35m", 0, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__) : do_nothing())
-#define LOG_DEBUG(fmt, ...) (LOG_LEVEL <= 1 ? log_internal("\x1b[36m", 1, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__) : do_nothing())
-#define LOG_INFO(fmt, ...) (LOG_LEVEL <= 2 ? log_internal("\x1b[32m", 2, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__) : do_nothing())
-#define LOG_WARN(fmt, ...) (LOG_LEVEL <= 3 ? log_internal("\x1b[33m", 3, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__) : do_nothing())
-#define LOG_ERROR(fmt, ...) (LOG_LEVEL <= 4 ? log_internal("\x1b[31m", 4, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__) : do_nothing())
+#define LOG_VERBOSE(fmt, ...) do { if (LOG_LEVEL <= 0) log_internal("\x1b[35m", 0, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__); } while (0)
+#define LOG_DEBUG(fmt, ...)   do { if (LOG_LEVEL <= 1) log_internal("\x1b[36m", 1, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__); } while (0)
+#define LOG_INFO(fmt, ...)    do { if (LOG_LEVEL <= 2) log_internal("\x1b[32m", 2, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__); } while (0)
+#define LOG_WARN(fmt, ...)    do { if (LOG_LEVEL <= 3) log_internal("\x1b[33m", 3, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__); } while (0)
+#define LOG_ERROR(fmt, ...)   do { if (LOG_LEVEL <= 4) log_internal("\x1b[31m", 4, __func__, __LINE__, __FILE__, fmt, __VA_ARGS__); } while (0)
 
 static inline void do_nothing(void) {}
 #define LOGTYPE static inline void PRINTF_LIKE(6, 7)

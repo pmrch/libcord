@@ -28,18 +28,20 @@
 #define OCT3 8
 
 // IPv4 buffer size and mask for lower bits
-#define IPV4BUF 16ULL
-#define IPV4 (u8)0xFF
+#define IPV4BUF 16U
+#define IPV4 0xFFU
 
 // Named bit definitions
-#define ONE_BYTE 8ULL
-#define TWO_BYTE 16ULL
-#define THREE_BYTE 24ULL
-#define FOUR_BYTE 32ULL
+#define ONE_BYTE 8U
+#define TWO_BYTE 16U
+#define THREE_BYTE 24U
+#define FOUR_BYTE 32U
 
-#define BITS16 16ULL
-#define BITS32 32ULL
-#define BITS64 64ULL
+#define BITS16 16U
+#define BITS32 32U
+#define BITS64 64U
+
+#define X25519_KEYSIYZE 32U
 
 // IPv4 formatting utility
 #define ASCII_OFFSET 10ULL
@@ -73,6 +75,8 @@
 #define HANDSHAKE_MSG_TYPE 0x01
 #define FAKE_SESSION_LEN 0x20
 
+#define TLS_HANDSHAKE_KEYSIZE 32U
+#define TLS_HANDSHAKE_IV_SIZE 12U
 #define MAX_TLS_CIPHERTEXT_LEN 16640
 
 #define TLS_CHACHA20_POLY1305_SHA256 0x1303

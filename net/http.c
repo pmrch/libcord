@@ -133,30 +133,18 @@ static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, 
 
 // NOLINTNEXTLINE (readability-function-cognitive-complexity)
 void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_hello_len, u8 *restrict my_private_key) {
+    TlsConnection conn = {0};
+    if (tls_connect(&conn, hostname) < 0) { return; }
     char hexbuf[BITS64 << 3] = {0};
 
-    saddr_in  addr = create_sockaddr(hostname);
-    socklen_t len  = sizeof(addr);
-
-    // NOLINTNEXTLINE (android-cloexec-socket)
-    sock_type_t sock_fd = socket(AF_INET, RSOCK_STREAM_TYPE, 0);
-    if (SOCK_CREATE_FAIL(sock_fd)) {
-        LOG_ERROR("Failed to open socket to %s | %d", hostname, GET_ERROR_CODE);
-        return;
-    }
-
-    sha256_ctx sha256 = {0};
-    if (tcp_connect(sock_fd, addr, len)) {
-        sock_close(sock_fd);
-        return;
-    }
+    sock_type_t sock_fd = conn.socket;
+    sha256_ctx  sha256  = {0};
 
     // Update can safely be called on client_hello, as it already omits the 5-byte header
     sha256_init(&sha256);
     sha256_update(&sha256, client_hello, client_hello_len);
     u8 received[MAX_TLS_CIPHERTEXT_LEN] = {0};
 
-    write_buf_to_file("ch.bin", client_hello, client_hello_len);
     tls_record_send(sock_fd, TYPE_HANDSHAKE, client_hello, client_hello_len);
     i64 bytes_received = tls_record_recv(sock_fd, received, sizeof(received));
 
@@ -174,20 +162,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         decode_server_pubkey(received, (u16)bytes_received, server_pubkey);
         curve25519(my_private_key, server_pubkey, shared_secret_field);
         encode_u_coordinate(shared_secret, shared_secret_field);
-
-        buf_to_hex_ns(my_private_key, FOUR_BYTE, hexbuf, sizeof(hexbuf));
-        LOG_DEBUG("Client private key: %s", hexbuf);
-
-        buf_to_hex_ns(server_pubkey, sizeof(server_pubkey), hexbuf, sizeof(hexbuf));
-        LOG_DEBUG("Server pubkey: %s", hexbuf);
     }
-
-    write_buf_to_file("sh.bin", received + FIVE, (u64)bytes_received - FIVE);
-    buf_to_hex_ns(received, (u64)bytes_received, hexbuf, sizeof(hexbuf));
-    LOG_DEBUG("ServerHello: %s", hexbuf);
-
-    buf_to_hex_upper(shared_secret, sizeof(shared_secret), hexbuf, sizeof(hexbuf));
-    LOG_DEBUG("Shared secret: %s", hexbuf);
 
     u8  hello_hash[BITS32];
     u16 cipher = get_cipher(received + FIVE, (u16)bytes_received - FIVE);
@@ -243,7 +218,6 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         // This is where we read past the ServerHello
         u16 enc_len = get_application_data_len(sock_fd, received, sizeof(received), &bytes_received);
         LOG_DEBUG("%u bytes of wrapped data follows", enc_len);
-        write_buf_to_file("rec.bin", received, (u64)bytes_received);
 
         // received[bytes_received - 1]
         u8 aead_tag[TWO_BYTE] = {0};
@@ -257,10 +231,6 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         // clang-format off
         LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x", 
             plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]); // clang-format on
-
-        size_t n = enc_len - TWO_BYTE;
-        while (n > 0 && plain[n - 1] == 0) { n--; }
-        printf("inner content type: %02x\n", plain[n - 1]);
 
         free(plain);
     }
