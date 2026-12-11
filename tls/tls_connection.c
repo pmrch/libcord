@@ -4,14 +4,14 @@
 #include "tls.h"
 #include "utils.h"
 
-i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
+TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
     conn->socket = socket(AF_INET, RSOCK_STREAM_TYPE, 0);
     memcpy(conn->hostname, hostname, strlen(hostname));
 
     if (SOCK_CREATE_FAIL(conn->socket)) {
         LOG_ERROR("%s", "Failed to create the socket");
         conn->socket = 0;
-        return -1;
+        return TLS_ERR_TRANSPORT;
     }
 
     u32 addresses[DECODED_ANSWERS] = {0};
@@ -30,8 +30,8 @@ i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16
 
         LOG_ERROR("Failed to connect to server: %s, error code: %d, fd: %li. Closing socket", ipv, GET_ERROR_CODE, (long)conn->socket);
         sock_close(conn->socket);
-        return -1;
+        return TLS_ERR_TRANSPORT;
     }
 
-    return 0;
+    return TLS_OK;
 }

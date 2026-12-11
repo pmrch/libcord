@@ -134,7 +134,14 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
     conn.state        = TLS_STATE_INITIAL;
     conn.version      = TLS1_2;
 
-    char hexbuf[BITS64 << 3] = {0};
+    TlsResult handshake_result = tls_handshake(&conn);
+    if (handshake_result != TLS_OK) {
+        LOG_ERROR("%s", "Failed to perform handshake!");
+        sock_close(conn.socket);
+        return;
+    }
+
+    /*char hexbuf[BITS64 << 3] = {0};
 
     sock_type_t sock_fd = conn.socket;
     sha256_ctx  sha256  = {0};
@@ -228,11 +235,11 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
         chacha20_encrypt(&c_state, (char *)received + FIVE, enc_len - TWO_BYTE, plain);
 
         // clang-format off
-        LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x", 
+        LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x",
             plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]); // clang-format on
 
         free(plain);
     }
 
-    sock_close(sock_fd);
+    sock_close(sock_fd);*/
 }

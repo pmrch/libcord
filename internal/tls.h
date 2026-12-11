@@ -24,7 +24,7 @@ typedef enum {
     TLS_STATE_ESTABLISHING,
     TLS_STATE_CLOSING,
     TLS_STATE_CLOSED,
-    TLS_STATE_ERROR,
+    TLS_STATE_ERROR
 } TlsState;
 
 typedef enum {
@@ -118,8 +118,8 @@ typedef struct {
     u8 _alignment_pad[];
 } TlsConnection;
 
-i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port);
-i32 tls_handshake(TlsConnection *restrict conn);
+TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port);
+TlsResult tls_handshake(TlsConnection *restrict conn);
 
 static inline u8 is_tls_version(const u8 *restrict buf) {
     u16 val = (u16)((u16)buf[0] << ONE_BYTE | buf[1]); // clang-format off

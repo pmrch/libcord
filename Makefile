@@ -5,12 +5,12 @@ STRICT_FLAGS = -Weverything -Wall -Wno-unsafe-buffer-usage -Wno-declaration-afte
 RFLAGS = -Rpass=regalloc -Rpass-missed=regalloc -Rpass-analysis=regalloc
 OPT = -O3 -march=native -flto
 
-#CFLAGS = -std=c99 $(DEBUG_FLAGS) -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
+CFLAGS = -std=c99 $(DEBUG_FLAGS) -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
 #CFLAGS = -g -O3 -fsanitize=address,leak,undefined -fno-omit-frame-pointer -march=native -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
-CFLAGS = -std=c99 $(OPT) -fstack-usage -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 -xc $(STRICT_FLAGS)
+#CFLAGS = -std=c99 $(OPT) -fstack-usage -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 -xc $(STRICT_FLAGS)
 
-#LDFLAGS = -fsanitize=address,leak,undefined -flto
-LDFLAGS = -flto -static
+LDFLAGS = -fsanitize=address,leak,undefined
+#LDFLAGS = -flto -static
 INCLUDE = -Iinclude -Iinternal
 
 SRC := $(shell find crypto net tls utils -name "*.c")
