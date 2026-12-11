@@ -13,9 +13,9 @@
 int main(void) {
     INIT_SOCK();
 
-    u8 private_key[BITS32] = {0};
-    u8 public_key[BITS32]  = {0};
-    u8 basepoint[BITS32]   = {NINE};
+    u8 private_key[X25519_KEYSIYZE] = {0};
+    u8 public_key[X25519_KEYSIYZE]  = {0};
+    u8 basepoint[X25519_KEYSIYZE]   = {NINE};
 
     fe51 output_field = {0};
 

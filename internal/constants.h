@@ -64,6 +64,7 @@
 
 // TLS related entries
 #define TLS1_0 0x0301
+#define TLS1_1 0x0302
 #define TLS1_2 0x0303
 #define TLS1_3 0x0304
 

@@ -4,10 +4,10 @@
 #include "tls.h"
 #include "utils.h"
 
-#define HTTPS_PORT 443
-
-i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname) {
+i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
     conn->socket = socket(AF_INET, RSOCK_STREAM_TYPE, 0);
+    memcpy(conn->hostname, hostname, strlen(hostname));
+
     if (SOCK_CREATE_FAIL(conn->socket)) {
         LOG_ERROR("%s", "Failed to create the socket");
         conn->socket = 0;
@@ -21,7 +21,7 @@ i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname) {
     get_addr_ipv4(hostname, addresses, &num_decoded);
     u32 main_addr = addresses[0];
 
-    saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(HTTPS_PORT), .sin_family = AF_INET};
+    saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(port), .sin_family = AF_INET};
     socklen_t len  = sizeof(addr);
 
     if (SOCK_CONN_FAIL(connect(conn->socket, (saddr *)&addr, len))) {

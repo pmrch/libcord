@@ -11,6 +11,7 @@
 #include <string.h>
 
 #define MAX_DOMAIN_LEN 254
+#define ANSWER_SIZE_CAP 4096
 
 // NOLINTNEXTLINE readability-identifier-length
 static inline u16 pack_flags(u8 qr, u8 opcode, u8 aa, u8 tc, u8 rd, u8 ra, u8 z, u8 rcode) {
@@ -115,7 +116,7 @@ static u64 get_answer(sock_type_t sock, packet_t restrict packet, socklen_t pack
     socklen_t addr_len = sizeof(in_addr);
 
     LOG_DEBUG("%s", "Receiving response from DNS nameserver...");
-    i64 recvd = SOCK_RECVFROM(sock, answer, UINT16_MAX, 0, (saddr *)&in_addr, &addr_len);
+    i64 recvd = SOCK_RECVFROM(sock, answer, ANSWER_SIZE_CAP, 0, (saddr *)&in_addr, &addr_len);
 
     if (SOCK_RECV_FAIL(recvd)) {
         LOG_ERROR("Failed to receive message due to error: %d!", GET_ERROR_CODE);
@@ -190,17 +191,15 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
     }
 
     // The number of bytes the hostname encode takes up
-    // clang-format off
     Lengths lens = {0};
-    u8 packet[BITS64] = {0};
-    // clang-format on
 
+    u8 packet[BITS64]  = {0};
     u8 encoded[BITS32] = {0};
     encode_hostname(hostname, &lens.encode_len, encoded);
 
     create_packet(encoded, &lens, packet);
     print_encoded(encoded, lens.encode_len);
-    u8 ansbuf[1 << TWELVE] = {0};
+    u8 ansbuf[ANSWER_SIZE_CAP] = {0};
 
     // Receive the answer if possible
     u64 answer = get_answer(sock_fd, (packet_t)packet, lens.packet_size, in_addr, (answer_t)ansbuf);

@@ -52,7 +52,7 @@ static u16 get_cipher(const u8 *restrict buf, u16 offset_total) {
     return 0;
 }
 
-static saddr_in create_sockaddr(const char *const HOSTNAME) {
+/*static saddr_in create_sockaddr(const char *const HOSTNAME) {
     u32 addresses[DECODED_ANSWERS] = {0};
     u8  num_decoded;
 
@@ -75,13 +75,7 @@ static i8 tcp_connect(sock_type_t sock_fd, saddr_in addr, socklen_t len) {
     }
 
     return 0;
-}
-
-static inline u8 is_tls_version(const u8 *restrict buf) {
-    u16 val = (u16)((u16)buf[0] << ONE_BYTE | buf[1]);
-    if (val == TLS1_0 || val == TLS1_2 || val == TLS1_3) { return 1; }
-    return 0;
-}
+}*/
 
 static i8 decode_server_pubkey(const u8 *restrict buf, u16 resp_len, u8 *restrict pubkey_out) {
     if (buf == NULL || pubkey_out == NULL) {
@@ -134,7 +128,12 @@ static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, 
 // NOLINTNEXTLINE (readability-function-cognitive-complexity)
 void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_hello_len, u8 *restrict my_private_key) {
     TlsConnection conn = {0};
-    if (tls_connect(&conn, hostname) < 0) { return; }
+    if (tls_connect(&conn, hostname, HTTPS_PORT) < 0) { return; }
+
+    conn.cipher_suite = TLS_CHACHA20_POLY1305_SHA256;
+    conn.state        = TLS_STATE_INITIAL;
+    conn.version      = TLS1_2;
+
     char hexbuf[BITS64 << 3] = {0};
 
     sock_type_t sock_fd = conn.socket;
@@ -145,7 +144,7 @@ void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_
     sha256_update(&sha256, client_hello, client_hello_len);
     u8 received[MAX_TLS_CIPHERTEXT_LEN] = {0};
 
-    tls_record_send(sock_fd, TYPE_HANDSHAKE, client_hello, client_hello_len);
+    tls_handshake(&conn);
     i64 bytes_received = tls_record_recv(sock_fd, received, sizeof(received));
 
     if (bytes_received < 0) {

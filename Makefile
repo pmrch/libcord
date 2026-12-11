@@ -3,13 +3,13 @@ CC = clang
 DEBUG_FLAGS = -g -O0 -fsanitize=address,leak,undefined -fno-omit-frame-pointer
 STRICT_FLAGS = -Weverything -Wall -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-padded
 RFLAGS = -Rpass=regalloc -Rpass-missed=regalloc -Rpass-analysis=regalloc
-OPT = -O3 -march=native
+OPT = -O3 -march=native -flto
 
 #CFLAGS = -std=c99 $(DEBUG_FLAGS) -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
+#CFLAGS = -g -O3 -fsanitize=address,leak,undefined -fno-omit-frame-pointer -march=native -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
 CFLAGS = -std=c99 $(OPT) -fstack-usage -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 -xc $(STRICT_FLAGS)
 
-
-#LDFLAGS = -fsanitize=address,leak,undefined
+#LDFLAGS = -fsanitize=address,leak,undefined -flto
 LDFLAGS = -flto -static
 INCLUDE = -Iinclude -Iinternal
 
@@ -57,7 +57,7 @@ bin:
 	$(MAKE) clean
 	$(MAKE) static
 	$(MAKE) bin/cdc
-	@strip bin/cdiscord
+#	@strip bin/cdiscord
 
 test: clean get_donna
 	@bear -- $(MAKE) lib_static
