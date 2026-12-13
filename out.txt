@@ -1,8 +1,0 @@
-[1/2] clang-cl /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=2 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto /showIncludes /c utils/utils_posix.c /Fobuild/release/obj/utils/utils_posix.obj
-FAILED: [code=1] build/release/obj/utils/utils_posix.obj 
-clang-cl /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=2 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto /showIncludes /c utils/utils_posix.c /Fobuild/release/obj/utils/utils_posix.obj
-utils/utils_posix.c(8,10): fatal error: 'unistd.h' file not found
-    8 | #include <unistd.h>
-      |          ^~~~~~~~~~
-1 error generated.
-ninja: build stopped: subcommand failed.
