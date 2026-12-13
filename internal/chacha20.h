@@ -21,8 +21,6 @@
 #define CHACHA_KEY_BYTES 32U
 #define CHACHA_NONCE_BYTES 12U
 
-#define WORD_BITS 32U
-
 #define R restrict
 
 typedef struct {
@@ -31,7 +29,7 @@ typedef struct {
     u8  used, exhausted;
 } ChaCha20State;
 
-static inline u32 rotl32(u32 num, u32 diff) { return num << diff | num >> (WORD_BITS - diff); }
+static inline u32 rotl32(u32 num, u32 diff) { return num << diff | num >> ((EIGHT * sizeof(num)) - diff); }
 
 // Perform quarter rounds on given word indexes
 static inline void qround(u32 *restrict keystream, u32 idx1, u32 idx2, u32 idx3, u32 idx4) {

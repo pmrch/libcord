@@ -118,13 +118,16 @@
 #define FOURTEEN 0x0eU
 #define FIFTEEN 0x0fU
 
-// ChaCha20-Poly1305 constants
+// ChaCha20 constants
 #define CONST_WORD0 0x61707865
 #define CONST_WORD1 0x3320646e
 #define CONST_WORD2 0x79622d32
 #define CONST_WORD3 0x6b206574
 
 #include "notempty.h"
-static notempty_int not_empty(void) { return 0; }
+
+#if defined(__clang__) || defined(__GNUC)
+__attribute__((unused)) static inline int not_empty(void) { return 0; }
+#endif
 
 #endif

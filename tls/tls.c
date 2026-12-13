@@ -3,6 +3,8 @@
 #include "platform.h"
 #include "types.h"
 #include "utils.h"
+
+#include <inttypes.h>
 #include <string.h>
 
 #define HEADER_LEN 0x05
@@ -169,12 +171,12 @@ static i64 get_header(sock_type_t sock_fd, u8 *restrict buf) {
         }
 
         if (SOCK_RECV_FAIL(inner_recv)) {
-            LOG_ERROR("Failed to receive next %lu bytes from socket, status: %li", remaining, inner_recv);
+            LOG_ERROR("Failed to receive next %" PRIu64 " bytes from socket, status: %" PRId64, remaining, inner_recv);
             retries++;
             continue;
         }
 
-        LOG_VERBOSE("For header, received %li bytes", inner_recv);
+        LOG_VERBOSE("For header, received %" PRId64 " bytes", inner_recv);
 
         retries = 0;
         remaining -= (u64)inner_recv;
@@ -193,9 +195,6 @@ static i64 receive_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_rea
 
     u64 remaining_bytes = bytes_to_read;
     while ((u64)received_total != bytes_to_read) {
-        u8 fits = sizeof(recv_buffer) >= remaining_bytes;
-        // current_recvd = SOCK_RECV(sock_fd, buf, (sizeof(recv_buffer) >= remaining_bytes) ? remaining_bytes :
-        // sizeof(recv_buffer), 0);
         if (sizeof(recv_buffer) >= remaining_bytes) {
             current_recvd = SOCK_RECV(sock_fd, recv_buffer, remaining_bytes, 0);
         } else {
@@ -208,7 +207,7 @@ static i64 receive_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_rea
         }
 
         if (SOCK_RECV_FAIL(current_recvd)) {
-            LOG_ERROR("Failed to receive next %lu bytes from socket, status: %li", remaining_bytes, current_recvd);
+            LOG_ERROR("Failed to receive next %" PRIu64 " bytes from socket, status: %" PRId64, remaining_bytes, current_recvd);
             recv_retries++;
             continue;
         }
@@ -222,7 +221,7 @@ static i64 receive_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_rea
         remaining_bytes -= (u64)current_recvd;
         received_total += current_recvd;
 
-        LOG_DEBUG("Received total currently: %li bytes", received_total);
+        LOG_DEBUG("Received total currently: %" PRId64 " bytes", received_total);
         recv_retries = 0;
     }
 
@@ -236,7 +235,7 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
     }
 
     if (bufsize < FIVE) {
-        LOG_ERROR("%lu bytes of buffer capacity is in sufficient to even get the header", bufsize);
+        LOG_ERROR("%" PRIu64 " bytes of buffer capacity is in sufficient to even get the header", bufsize);
         return -1;
     }
 
@@ -262,11 +261,13 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
 
     i64 current_recvd = -1;
     if (receive_ceiling < bytes_to_receive) { // clang-format off
-        LOG_WARN("%u bytes is greater than buffer, capacity: %lu. Will only receive first %lu bytes", bytes_to_receive, bufsize, bufsize);
-        current_recvd = receive_exact(sock_fd, buf_ptr, receive_ceiling); // clang-format on
+        LOG_WARN("%u bytes is greater than buffer, capacity: %" PRIu64 ". Will only receive first %" PRIu64 " bytes", 
+            bytes_to_receive, bufsize, bufsize
+        );
 
+        current_recvd = receive_exact(sock_fd, buf_ptr, receive_ceiling); // clang-format on
         if (current_recvd < 0) {
-            LOG_ERROR("Failed to receive %lu bytes of record", receive_ceiling);
+            LOG_ERROR("Failed to receive %" PRIu64 " bytes of record", receive_ceiling);
             return -1;
         }
 
@@ -295,7 +296,7 @@ i64 tls_record_send(sock_type_t sock_fd, const u8 TYPE, const u8 *payload, u16 l
         sent += (socklen_t)sss;
     }
 
-    LOG_DEBUG("Successfully sent %u bytes header", sent);
+    LOG_DEBUG("Successfully sent %u bytes header", (u32)sent);
     packet_t ptr = (packet_t)payload;
 
     sent = 0;

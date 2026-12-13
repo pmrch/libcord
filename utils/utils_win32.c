@@ -4,19 +4,20 @@
 #include "platform.h"
 #include "utils.h"
 
+#include <Windows.h>
 #include <bcrypt.h>
-#include <windows.h>
+#include <inttypes.h>
 #pragma comment(lib, "bcrypt.lib")
 
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer) {
     NTSTATUS status = BCryptGenRandom(NULL, buffer, (ULONG)num_bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
 
     if (status != 0) {
-        LOG_ERROR("Failed to generate %lu random bytes! NTSTATUS: 0x%08X", num_bytes, status);
+        LOG_ERROR("Failed to generate %" PRIu64 "random bytes! NTSTATUS: 0x%08lx", num_bytes, (unsigned long)status);
         return -1;
     }
 
-    LOG_DEBUG("Successfully generated crptographically safe %lu random bytes", num_bytes);
+    LOG_DEBUG("Successfully generated crptographically safe %" PRIu64 "random bytes", num_bytes);
     return 0;
 }
 

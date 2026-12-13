@@ -18,7 +18,6 @@
 #define GET_ERROR_CODE (errno)
 
 typedef struct timespec tspec;
-
 typedef struct {
     tspec start;
     tspec end;
@@ -55,5 +54,9 @@ static inline double get_clk_ns(tspec *start, tspec *end) {
 #define DESTROY_SOCK_FRAME()
 
 // NOLINTEND (-Wunused-macros)
+
+#else
+#include "notempty.h"
+static inline int not_empty(void) { return 0; }
 
 #endif

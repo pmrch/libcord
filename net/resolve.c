@@ -205,7 +205,6 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
 
     // Receive the answer if possible
     u64 answer = get_answer(sock_fd, (packet_t)packet, lens.packet_size, in_addr, (answer_t)ansbuf);
-    if (answer == UINT64_MAX) { LOG_ERROR(""); }
 
     sock_close(sock_fd);
     if (answer == UINT64_MAX) { return; }

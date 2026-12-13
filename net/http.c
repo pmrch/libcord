@@ -5,7 +5,6 @@
 #include "hkdf.h"
 #include "log.h"
 #include "platform.h"
-#include "resolve.h"
 #include "sha256.h"
 #include "tls.h"
 #include "utils.h"
@@ -47,31 +46,6 @@ static u16 get_cipher(const u8 *restrict buf, u16 offset_total) {
                 return cipher;
             }
         }
-    }
-
-    return 0;
-}
-
-static saddr_in create_sockaddr(const char *const HOSTNAME) {
-    u32 addresses[DECODED_ANSWERS] = {0};
-    u8  num_decoded;
-
-    LOG_DEBUG("Got hostname: %s", HOSTNAME);
-    get_addr_ipv4(HOSTNAME, addresses, &num_decoded);
-    u32 main_addr = addresses[0];
-
-    saddr_in addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(HTTPS_PORT), .sin_family = AF_INET};
-    return addr;
-}
-
-static i8 tcp_connect(sock_type_t sock_fd, saddr_in addr, socklen_t len) {
-    if (SOCK_CONN_FAIL(connect(sock_fd, (saddr *)&addr, len))) {
-        char ipv[BITS16] = {0};
-        get_formatted_ipv4(ntohl(addr.sin_addr.s_addr), (u8 *)ipv);
-
-        LOG_ERROR("Failed to connect to server: %s, error code: %d, fd: %li. Closing socket", ipv, GET_ERROR_CODE, (long)sock_fd);
-        sock_close(sock_fd);
-        return -1;
     }
 
     return 0;

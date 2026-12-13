@@ -1,6 +1,6 @@
 builddir = build
 cc = clang-cl
-cflags = /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto
+cflags = /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto /clang:-Weverything /clang:-Wno-unsafe-buffer-usage /clang:-Wno-declaration-after-statement /clang:-Wno-padded
 asmflags = /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000
 test_cflags = /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto -Ideps/donna /wd4996
 donna_cflags = /nologo /std:c17 /W4 /arch:AVX512 -D_CRT_SECURE_NO_WARNINGS -Iinclude -Iinternal -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 /O2 /clang:-O3 /clang:-fomit-frame-pointer /clang:-fno-math-errno /clang:-mllvm /clang:-inline-threshold=1000 -flto /w

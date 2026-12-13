@@ -47,10 +47,10 @@ class Toolchain:
     archive_cmd: str
     link_cmd: str
     link_test_cmd: str
-    cflags: list[str] = field(default_factory=list)
-    asmflags: list[str] = field(default_factory=list)
-    test_cflags: list[str] = field(default_factory=list)
-    donna_cflags: list[str] = field(default_factory=list)
+    cflags: list[str] = field(default_factory=list[str])
+    asmflags: list[str] = field(default_factory=list[str])
+    test_cflags: list[str] = field(default_factory=list[str])
+    donna_cflags: list[str] = field(default_factory=list[str])
     shared_cmd: str | None = None
     link_dyn_cmd: str | None = None
     link_test_dyn_cmd: str | None = None
@@ -58,8 +58,10 @@ class Toolchain:
 
 def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
     debug = mode == "debug"
-    inc = ["-Iinclude", f"-I{INTERNAL_DIR}"]
-    defs = ["-D_POSIX_C_SOURCE=200809L", f"-DLOG_LEVEL={log_level}"]
+    inc: list[str] = ["-Iinclude", f"-I{INTERNAL_DIR}"]
+    defs: list[str] = ["-D_POSIX_C_SOURCE=200809L", f"-DLOG_LEVEL={log_level}"]
+    strict: list[str] = ["-Weverything", "-Wno-unsafe-buffer-usage", "-Wno-declaration-after-statement", "-Wno-padded",]
+    clang_cl: list[str] = [f"/clang:{x}" for x in strict]
 
     if WIN:
         base = [
@@ -92,7 +94,7 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
             asm_ext=".asm",
             lib_path="lib/cord.lib",
             deps="msvc",
-            cflags=base + opt + lto,
+            cflags=base + opt + lto + clang_cl,
             asmflags=base + opt,
             test_cflags=base + opt + lto + ["-Ideps/donna", "/wd4996"],
             donna_cflags=base + opt + lto + ["/w"],
@@ -104,12 +106,6 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
         )
 
     base = ["-std=c99", *inc, *defs]
-    strict = [
-        "-Weverything",
-        "-Wno-unsafe-buffer-usage",
-        "-Wno-declaration-after-statement",
-        "-Wno-padded",
-    ]
     opt = (
         ["-g", "-O0", ASAN_FLAGS, "-fno-omit-frame-pointer"]
         if debug
