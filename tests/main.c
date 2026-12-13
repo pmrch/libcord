@@ -11,7 +11,11 @@
 #define HELLO_SIZE 512
 
 int main(void) {
-    INIT_SOCK();
+    WSADATA wsaData;
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+        LOG_ERROR("%s", "Failed to setup socket frame! But I don't care, fuck you");
+        return -1;
+    }
 
     u8 private_key[BITS32] = {0};
     u8 public_key[BITS32]  = {0};

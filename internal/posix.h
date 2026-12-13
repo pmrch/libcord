@@ -51,7 +51,7 @@ static inline double get_clk_ns(tspec *start, tspec *end) {
 #define SOCK_RECV_FAIL(recv_status) ((recv_status) < 0)
 #define SOCK_CONN_FAIL(retcode) ((retcode) < 0)
 
-#define INIT_SOCK()
+#define INIT_SOCK() 0
 #define DESTROY_SOCK_FRAME()
 
 // NOLINTEND (-Wunused-macros)

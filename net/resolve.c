@@ -115,7 +115,8 @@ static u64 get_answer(sock_type_t sock, packet_t restrict packet, socklen_t pack
     socklen_t addr_len = sizeof(in_addr);
 
     LOG_DEBUG("%s", "Receiving response from DNS nameserver...");
-    i64 recvd = SOCK_RECVFROM(sock, answer, UINT16_MAX, 0, (saddr *)&in_addr, &addr_len);
+    i64 recvd = SOCK_RECVFROM(sock, answer, 1 << TWELVE, 0, (saddr *)&in_addr, &addr_len);
+    LOG_DEBUG("Got recvd: %lli", (long long int)recvd);
 
     if (SOCK_RECV_FAIL(recvd)) {
         LOG_ERROR("Failed to receive message due to error: %d!", GET_ERROR_CODE);
@@ -204,9 +205,9 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
 
     // Receive the answer if possible
     u64 answer = get_answer(sock_fd, (packet_t)packet, lens.packet_size, in_addr, (answer_t)ansbuf);
-    LOG_DEBUG("Received an answer of %lu bytes", answer);
-    sock_close(sock_fd);
+    if (answer == UINT64_MAX) { LOG_ERROR(""); }
 
+    sock_close(sock_fd);
     if (answer == UINT64_MAX) { return; }
 
     // Store retrieved IP addresses

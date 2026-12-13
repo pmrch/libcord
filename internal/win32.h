@@ -1,4 +1,5 @@
 #include "types.h"
+
 #ifndef _MSC_VER
 __attribute__((unused)) static u64 not_empty_win32(void);
 #endif
@@ -6,14 +7,10 @@ __attribute__((unused)) static u64 not_empty_win32(void);
 #if !defined(CDISCORD_WIN32_H) && defined(_WIN32)
 #define CDISCORD_WIN32_H
 
-#define PACKED __declspec(pack)
 #define PRINTF_LIKE(idx, p)
-
 #define GET_ERROR_CODE (WSAGetLastError())
 
 #define WIN32_LEAN_AND_MEAN
-#include "types.h"
-
 #include <intrin.h>
 #include <windows.h>
 
@@ -56,13 +53,10 @@ typedef char       *timeout_t;
 #define DESTROY_SOCK_FRAME() WSACleanup()
 
 #define INIT_SOCK() init_sock()
-static inline int init_sock() {
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
-        LOG_ERROR("%s", "Failed to setup socket frame! But I don't care, fuck you");
-        return -1;
-    }
 
+static inline int init_sock(void) {
+    WSADATA wsaData;
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) { return -1; }
     return 0;
 }
 
