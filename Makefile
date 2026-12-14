@@ -59,8 +59,10 @@ bin:
 	$(MAKE) bin/cdc
 #	@strip bin/cdiscord
 
-test: clean get_donna
-	@bear -- $(MAKE) lib_static
+test_on_ci:
+	$(MAKE) clean
+	$(MAKE) get_donna
+	$(MAKE) lib_static
 	$(MAKE) -C tests test
 
 tester:
@@ -84,4 +86,4 @@ clean:
 	@rm -rf deps/donna/*.o
 	$(MAKE) -C tests clean
 
-.PHONY: bin bin/cdc clean asm
+.PHONY: bin bin/cdc clean asm test test_on_ci
