@@ -139,40 +139,76 @@ u16 build_client_hello(u8 *restrict buffer, const char *hostname, u16 hname_len,
     return offset;
 }
 
+static TlsResult recv_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_read, u64 *restrict bytes_read, u64 bufsize) {
+    *bytes_read = 0;
+
+    u64 init_required = bytes_to_read;
+    i64 current_recvd = 0;
+    u8  recv_retries  = 0;
+
+    while (bytes_to_read > 0) {
+        if (bufsize >= bytes_to_read) {
+            current_recvd = SOCK_RECV(sock_fd, buf + *bytes_read, bytes_to_read, 0);
+        } else {
+            current_recvd = SOCK_RECV(sock_fd, buf + *bytes_read, bufsize, 0);
+        }
+
+        if (recv_retries >= 4) {
+            LOG_ERROR("%s", "Header receive failed too many times, cancel!");
+            return TLS_ERR_TRANSPORT;
+        }
+
+        if (SOCK_RECV_FAIL(current_recvd)) {
+            LOG_ERROR("Failed to receive next %lu bytes from socket, status: %li", bytes_to_read, current_recvd);
+            recv_retries++;
+            continue;
+        }
+
+        if (current_recvd == 0) { LOG_WARN("%s", "EOF DETECTED FOR TCP STREAM"); }
+        bytes_to_read -= (u64)current_recvd;
+        *bytes_read += (u64)current_recvd;
+
+        LOG_DEBUG("Received: %lu/%lu bytes", *bytes_read, init_required);
+        recv_retries = 0;
+    }
+
+    return TLS_OK;
+}
+
 i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
-    u16 offset_total = 0;
+    TlsResult res; // clang-format off
+    u16 offset_total = 0; // clang-format on
+
     if (buf == NULL) {
         LOG_ERROR("%s", "Passed TLS record output buffer was NULL");
         return -1;
     }
 
-    i64 recvd = -1;
+    u64 recvd = 0;
     u64 size  = 0;
 
-    do {
-        recvd = SOCK_RECV(sock_fd, buf, FIVE, 0); // Receive just the header 5 bytes
-        if (SOCK_RECV_FAIL(recvd)) {
-            LOG_ERROR("Failed to receive %u bytes from socket, status: %li", FIVE, recvd);
-            return -1;
-        }
+    res = recv_exact(sock_fd, buf, FIVE, &recvd, bufsize); // Receive just the header 5 bytes
+    if (res != TLS_OK) {
+        LOG_ERROR("Failed to receive %u bytes from socket, status: %u", FIVE, res);
+        return -1;
+    }
 
-        size = (u16)(buf[3] << ONE_BYTE) | buf[4];
-        offset_total += (u16)(recvd);
+    size = (u16)(buf[3] << ONE_BYTE) | buf[4];
+    offset_total += (u16)(recvd);
 
-        if ((size + FIVE) > bufsize) {
-            LOG_ERROR("Buffer of size %lu would overflow from %lu bytes!", bufsize, size + FIVE);
-            return -1;
-        }
+    if ((size + FIVE) > bufsize) {
+        LOG_ERROR("Buffer of size %lu would overflow from %lu bytes!", bufsize, size + FIVE);
+        return -1;
+    }
 
-        recvd = SOCK_RECV(sock_fd, buf + offset_total, size, 0);
-        if (SOCK_RECV_FAIL(recvd)) {
-            LOG_ERROR("Failed to receive %lu bytes from socket, status: %li", size, recvd);
-            return -1;
-        }
+    res = recv_exact(sock_fd, buf + FIVE, size, &recvd, bufsize);
+    if (res != TLS_OK) {
+        LOG_ERROR("Failed to receive %lu bytes from socket", size);
+        return -1;
+    }
 
-        LOG_VERBOSE("Received %li bytes", (long)recvd);
-        if (recvd > 0) { offset_total += (u16)(recvd); }
-    } while (offset_total != (size + FIVE));
+    LOG_VERBOSE("Received %li bytes", (long)recvd);
+    if (recvd > 0) { offset_total += (u16)(recvd); }
 
     LOG_DEBUG("Total answer length: %u bytes", offset_total);
     LOG_DEBUG("Answer header: %02x %02x %02x %02x %02x", buf[0], buf[1], buf[2], buf[3], buf[4]);

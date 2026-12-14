@@ -6,6 +6,12 @@
 
 static int g_fail = 0, g_run = 0;
 
+typedef struct ChaCha20State {
+    u32 keystream[CHACHA_WORDS];
+    u8  block[CHACHA_BLOCK_BYTES];
+    u8  used, exhausted;
+} ChaCha20State;
+
 #define CHECK(cond, ...) do { g_run++; if (!(cond)) { g_fail++; \
     printf("  FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 

@@ -84,7 +84,7 @@ void hkdf_expand_label(const u8 *secret, u64 secret_len, const char *label, cons
     u16_append((u16)out_len, info_buf, &offset);
     info_buf[offset++] = (label_len + SIX);
 
-    // NOLINTBEGIN (bugprone-not-null-terminated-result)
+    // NOLINTBEGIN(bugprone-not-null-terminated-result)
     memcpy(info_buf + offset, "tls13 ", SIX);
     offset += SIX;
 
@@ -97,6 +97,6 @@ void hkdf_expand_label(const u8 *secret, u64 secret_len, const char *label, cons
         offset += context_len;
     }
 
-    // NOLINTEND (bugprone-not-null-terminated-result)
+    // NOLINTEND(bugprone-not-null-terminated-result)
     hkdf_expand(secret, secret_len, out, out_len, info_buf, offset);
 }

@@ -174,7 +174,7 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
     LOG_DEBUG("hostname: %s | results: %p | num_results: %p", hostname, (void *)results, (void *)num_results);
     saddr_in in_addr = {.sin_family = AF_INET, .sin_port = htons(DNS_PORT), .sin_addr.s_addr = htonl(DNS_SERVER)};
 
-    // NOLINTNEXTLINE (android-cloexec-socket)
+    // NOLINTNEXTLINE(android-cloexec-socket)
     sock_type_t sock_fd = socket(AF_INET, RSOCK_TYPE, IPPROTO_UDP);
 
     if (SOCK_CREATE_FAIL(sock_fd)) {

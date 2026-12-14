@@ -84,7 +84,7 @@ void encode_u_coordinate(u8 *restrict bytes, u64 *restrict field_elem) {
     reduce(field_elem);
     unpack_values(buf, field_elem);
 
-    for (u8 i = 0; i < 4; i++) { u64_to_bytes(buf[i], bytes + (u64)(i * ONE_BYTE)); }
+    for (u8 i = 0; i < 4; i++) { store_le64(buf[i], bytes + (u64)(i * ONE_BYTE)); }
 }
 
 void decode_u_coordinate(u64 *restrict field_elem, const u8 *restrict bytes) {
@@ -93,14 +93,13 @@ void decode_u_coordinate(u64 *restrict field_elem, const u8 *restrict bytes) {
 
     for (u8 i = 0; i < 4; i++) {
         memcpy(byte_slice, bytes + (u64)(i * ONE_BYTE), ONE_BYTE);
-        buf[i] = u64_from_bytes_le(byte_slice);
+        buf[i] = load_le64(byte_slice);
     }
 
-    // LOG_DEBUG("After loop vals: {%lu, %lu, %lu, %lu}", buf[0], buf[1], buf[2], buf[3]);
     pack_values(buf, field_elem);
 }
 
-static u8 get_scalar_bit(const fe51 kurva, i32 index) {
+static inline u8 get_scalar_bit(const u64 *restrict kurva, i32 index) {
     i32 limb = index / (i32)LIMB_SIZE;
     i32 bit  = index % (i32)LIMB_SIZE;
 
@@ -115,7 +114,7 @@ void curve25519(u8 *restrict scalar_bytes, const u8 *restrict u_coord, u64 *rest
     fe51 x_1   = {0};
     fe51 x_3   = {0};
 
-    fe_frombytes(scalar_bytes, k_int);
+    fe51_frombytes(scalar_bytes, k_int);
     decode_u_coordinate(x_1, u_coord);
 
     fe51 a24 = {A24, 0, 0, 0, 0};
@@ -149,35 +148,35 @@ void curve25519(u8 *restrict scalar_bytes, const u8 *restrict u_coord, u64 *rest
         swap = k_t;
 
         // Montgomery ladder steps
-        fe_add(x_2, big_a, z_2);
-        fe_mul(big_a, big_aa, big_a);
-        fe_sub(x_2, big_b, z_2);
-        fe_mul(big_b, big_bb, big_b);
+        fe51_add(x_2, big_a, z_2);
+        fe51_mul(big_a, big_aa, big_a);
+        fe51_sub(x_2, big_b, z_2);
+        fe51_mul(big_b, big_bb, big_b);
 
-        fe_sub(big_aa, big_e, big_bb);
-        fe_add(x_3, big_c, z_3);
-        fe_sub(x_3, big_d, z_3);
+        fe51_sub(big_aa, big_e, big_bb);
+        fe51_add(x_3, big_c, z_3);
+        fe51_sub(x_3, big_d, z_3);
 
-        fe_mul(big_d, big_da, big_a);
-        fe_mul(big_c, big_cb, big_b);
+        fe51_mul(big_d, big_da, big_a);
+        fe51_mul(big_c, big_cb, big_b);
 
-        fe_add(big_da, x_3, big_cb);
-        fe_mul(x_3, x_3, x_3);
-        fe_sub(big_da, z_3, big_cb);
+        fe51_add(big_da, x_3, big_cb);
+        fe51_mul(x_3, x_3, x_3);
+        fe51_sub(big_da, z_3, big_cb);
 
-        fe_mul(z_3, z_3, z_3);
-        fe_mul(z_3, z_3, x_1);
-        fe_mul(big_aa, x_2, big_bb);
+        fe51_mul(z_3, z_3, z_3);
+        fe51_mul(z_3, z_3, x_1);
+        fe51_mul(big_aa, x_2, big_bb);
 
-        fe_mul(a24, mul_helper, big_e);
-        fe_add(big_aa, add_helper, mul_helper);
-        fe_mul(big_e, z_2, add_helper);
+        fe51_mul(a24, mul_helper, big_e);
+        fe51_add(big_aa, add_helper, mul_helper);
+        fe51_mul(big_e, z_2, add_helper);
     }
 
     cswap(x_2, swap, x_3);
     cswap(z_2, swap, z_3);
 
     fe51 z_inv = {0};
-    fe_invert(z_inv, z_2);
-    fe_mul(x_2, result, z_inv);
+    fe51_invert(z_inv, z_2);
+    fe51_mul(x_2, result, z_inv);
 }

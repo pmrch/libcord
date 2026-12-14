@@ -36,19 +36,25 @@ static inline u128 u128_shr51(u128 num_a) {
     return result;
 }
 
-static inline u128 u128_shr(u128 num, u8 shift) {
-    (void)shift;
-    u128 result;
-    result.low_bits  = (num.low_bits >> 51) | (num.high_bits << 13);
-    result.high_bits = num.high_bits >> 51;
+static inline u128 u128_shrn(u128 num_a, u8 n) {
+    pseudo_u128 result = {0};
 
+    result.low_bits  = (num_a.low_bits >> n) | (num_a.high_bits << (BITS64 - n));
+    result.high_bits = num_a.high_bits >> n;
     return result;
 }
 
-// NOLINTNEXTLINE (bugprone-easily-swappable-parameters)
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 static inline u128 mul_u64(u64 left, u64 right) {
     u128 result;
     result.low_bits = _umul128(left, right, &result.high_bits);
+    return result;
+}
+
+static inline u128 u64_to_u128(u64 num1, u64 num2) {
+    u128 result;
+    result.low_bits  = num1;
+    result.high_bits = num2;
     return result;
 }
 

@@ -125,10 +125,10 @@ static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, 
     return (u16)(received[3] << ONE_BYTE | received[4]);
 }
 
-// NOLINTNEXTLINE (readability-function-cognitive-complexity)
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void connect_to_server(const char *hostname, const u8 *client_hello, u16 client_hello_len, u8 *restrict my_private_key) {
     TlsConnection conn = {0};
-    if (tls_connect(&conn, hostname, HTTPS_PORT) < 0) { return; }
+    if (tls_connect(&conn, hostname, HTTPS_PORT) != TLS_OK) { return; }
 
     conn.cipher_suite = TLS_CHACHA20_POLY1305_SHA256;
     conn.state        = TLS_STATE_INITIAL;

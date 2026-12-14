@@ -118,3 +118,23 @@ u16 get_cipher(const u8 *restrict buf, u64 buflen) {
 
     return 0;
 }
+
+/*u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, u64 maxlen, i64 *restrict b_received) {
+    u8  found_data     = 0;
+    i64 bytes_received = 0;
+
+    do {
+        bytes_received = tls_record_recv(sock_fd, received, maxlen);
+
+        if (bytes_received <= 0) {
+            LOG_WARN("%s", "Failed to receive record, trying next");
+            continue;
+        }
+
+        LOG_DEBUG("Got record of type: 0x%02x", received[0]);
+        if (received[0] == APPLICATION_DATA) { found_data = 1; }
+    } while (!found_data);
+
+    *b_received = bytes_received;
+    return (u16)(received[3] << ONE_BYTE | received[4]);
+}*/

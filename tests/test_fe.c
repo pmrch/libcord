@@ -79,9 +79,9 @@ static inline void test_predefined(void) {
         fe51 field_output   = {0};
 
         // Convert hex inputs and expected output to byte arrays
-        hex_to_bytes(VECTORS[i].scalar, bytes_scalar);
-        hex_to_bytes(VECTORS[i].ucoord, bytes_ucoord);
-        hex_to_bytes(VECTORS[i].expected, expected);
+        hex_to_bytes(VECTORS[i].scalar, bytes_scalar, 32);
+        hex_to_bytes(VECTORS[i].ucoord, bytes_ucoord, 32);
+        hex_to_bytes(VECTORS[i].expected, expected, 32);
 
         // Execute curve25519 and encode result
         curve25519(bytes_scalar, bytes_ucoord, field_output);

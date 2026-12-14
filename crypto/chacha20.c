@@ -1,6 +1,24 @@
 #include "chacha20.h"
 #include "utils.h"
 
+typedef struct ChaCha20State {
+    u32 keystream[CHACHA_WORDS];
+    u8  block[CHACHA_BLOCK_BYTES];
+    u8  used, exhausted;
+} ChaCha20State;
+
+static inline void chacha20_inner_round(u32 *restrict words) {
+    qround(words, 0, FOUR, EIGHT, TWELVE);
+    qround(words, 1, FIVE, NINE, THIRTEEN);
+    qround(words, 2, SIX, TEN, FOURTEEN);
+    qround(words, 3, SEVEN, ELEVEN, FIFTEEN);
+
+    qround(words, 0, FIVE, TEN, FIFTEEN);
+    qround(words, 1, SIX, ELEVEN, TWELVE);
+    qround(words, 2, SEVEN, EIGHT, THIRTEEN);
+    qround(words, 3, FOUR, NINE, FOURTEEN);
+}
+
 void chacha20_init(ChaCha20State *restrict ctx, const u8 *restrict key, u32 initial_counter, const u8 *restrict nonce) {
     ctx->keystream[0] = CONST_WORD0;
     ctx->keystream[1] = CONST_WORD1;
@@ -30,18 +48,6 @@ void chacha20_block(ChaCha20State *restrict ctx) {
         // Store 32-bit unsigned integer as 4 bytes each
         store_le32(state[i], ctx->block + (u32)(i * 4));
     }
-}
-
-void chacha20_inner_round(u32 *restrict words) {
-    qround(words, 0, FOUR, EIGHT, TWELVE);
-    qround(words, 1, FIVE, NINE, THIRTEEN);
-    qround(words, 2, SIX, TEN, FOURTEEN);
-    qround(words, 3, SEVEN, ELEVEN, FIFTEEN);
-
-    qround(words, 0, FIVE, TEN, FIFTEEN);
-    qround(words, 1, SIX, ELEVEN, TWELVE);
-    qround(words, 2, SEVEN, EIGHT, THIRTEEN);
-    qround(words, 3, FOUR, NINE, FOURTEEN);
 }
 
 i8 chacha20_encrypt(ChaCha20State *restrict ctx, str_ref TEXT, u64 len, u8 *restrict out) {

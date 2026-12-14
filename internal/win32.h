@@ -10,6 +10,7 @@ __attribute__((unused)) static u64 not_empty_win32(void);
 #define PRINTF_LIKE(idx, p)
 
 #define GET_ERROR_CODE (WSAGetLastError())
+#define THREAD_LOCAL __declspec(thread)
 
 #define WIN32_LEAN_AND_MEAN
 #include "types.h"

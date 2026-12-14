@@ -6,6 +6,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct ChaCha20State {
+    u32 keystream[CHACHA_WORDS];
+    u8  block[CHACHA_BLOCK_BYTES];
+    u8  used, exhausted;
+} ChaCha20State;
+
 // Adapt this if str_ref is not a plain pointer (same wrapper as before)
 static i8 enc(ChaCha20State *c, const u8 *in, u64 len, u8 *out) { return chacha20_encrypt(c, (str_ref)in, len, out); }
 
@@ -57,12 +63,12 @@ int main(int argc, char **argv) {
         // since both implementations treat counter overflow as misuse.
         size_t len;
         switch (rng() % 4) {
-        case 0: len = rng() % 130; break; // small, around 1-2 blocks
-        case 1:
-            len = (rng() % 20) * 64 + (rng() % 3) - 1;
-            if ((int64_t)len < 0) len = 0;
-            break; // near block multiples
-        default: len = rng() % (MAX_LEN + 1); break;
+            case 0: len = rng() % 130; break; // small, around 1-2 blocks
+            case 1:
+                len = (rng() % 20) * 64 + (rng() % 3) - 1;
+                if ((int64_t)len < 0) len = 0;
+                break; // near block multiples
+            default: len = rng() % (MAX_LEN + 1); break;
         }
         if (len > MAX_LEN) len = MAX_LEN;
         uint64_t blocks_left = 0x100000000ULL - counter; // blocks available before wrap

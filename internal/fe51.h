@@ -1,16 +1,16 @@
-#ifndef FE51_H
-#define FE51_H
+#ifndef CDISCORD_FE51_H
+#define CDISCORD_FE51_H
 
 #include "types.h"
 
 #define CARRY_NEXT(result, index, current, next) do { \
     (result)[(index)] = u128_low(current) & MASK51; \
-    (next) = u128_add((next), u128_shr(current, LIMB_SIZE)); \
+    (next) = u128_add((next), u128_shr51(current)); \
 } while (0)
 
 #define CARRY_LAST(result, index, current, out) do { \
     (result)[(index)] = u128_low(current) & MASK51; \
-    (out) = (u64)(u128_low(u128_shr(current, LIMB_SIZE))); \
+    (out) = (u64)(u128_low(u128_shr51(current))); \
 } while (0)
 
 #define REDUCE_FOLD(x, carry) do { \
@@ -25,22 +25,15 @@
 } while (0)
 
 #if !defined(__SIZEOF_INT128__)
-#include "fe51_no_u128.h"
-
-#else
-static inline u128 u128_shr(u128 num, const u8 SHIFT) { return num >> SHIFT; }
-
-static inline u64 u128_shr64(u128 num, const u8 SHIFT) { return (u64)(num >> SHIFT); }
-static inline u64 u128_high(u128 num) { return (u64)(num >> BITS64); }
-static inline u64 u128_low(u128 num) { return (u64)num; }
+#include "fake_u128.h"
 #endif
 
 // NOLINTBEGIN(readability-identifier-length)
-void fe_mul(const u64 *restrict a, u64 *restrict result, const u64 *restrict b);
-void fe_invert(u64 *restrict out, const u64 *restrict input);
-void fe_sq(u64 *out, const u64 *a);
+void fe51_mul(const u64 *restrict a, u64 *restrict result, const u64 *restrict b);
+void fe51_invert(u64 *restrict out, const u64 *restrict input);
+void fe51_sq(u64 *out, const u64 *a);
 
-void fe_frombytes(const u8 *restrict bytes, u64 *restrict output);
+void fe51_frombytes(const u8 *restrict bytes, u64 *restrict output);
 
 // Implementations
 static inline void pack_values(const u64 *restrict vals, u64 *restrict field_elem) {
@@ -53,7 +46,7 @@ static inline void pack_values(const u64 *restrict vals, u64 *restrict field_ele
     field_elem[4] = (vals[3] >> (LIMB_SIZE - (LIMB_STEP * 3))) & MASK51;
 }
 
-static inline void fe_add(const u64 *restrict a, u64 *restrict result, const u64 *restrict b) {
+static inline void fe51_add(const u64 *restrict a, u64 *restrict result, const u64 *restrict b) {
     for (u8 i = 0; i < LIMBS; i++) { result[i] = a[i] + b[i]; }
 
     // Carry propagation for the top limbs
@@ -61,7 +54,7 @@ static inline void fe_add(const u64 *restrict a, u64 *restrict result, const u64
     result[4] &= MASK51;
 }
 
-static inline void fe_sub(const u64 *restrict a, u64 *restrict result, const u64 *restrict b) {
+static inline void fe51_sub(const u64 *restrict a, u64 *restrict result, const u64 *restrict b) {
     result[0] = a[0] + p_01 - b[0];
     for (u8 i = 1; i < LIMBS; i++) { result[i] = (a[i] + P) - b[i]; }
 

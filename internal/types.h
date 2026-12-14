@@ -36,10 +36,6 @@ typedef struct {
     u64 t0, t1, t2, t3, t4;
 } LimbRepr;
 
-// NOLINTBEGIN (-Wunused-macros)
-#define TRUE 1
-#define FALSE (!TRUE)
-
 #ifndef __SIZEOF_INT128__
 typedef pseudo_u128 u128;
 #else
@@ -59,11 +55,10 @@ typedef int    socklen_t;
 #else
 #include <sys/socket.h>
 
-#define RSOCK_TYPE (SOCK_DGRAM | SOCK_CLOEXEC)
-#define RSOCK_STREAM_TYPE (SOCK_STREAM | SOCK_CLOEXEC)
 typedef int32_t sock_type_t;
+#define RSOCK_TYPE ((SOCK_DGRAM) | (SOCK_CLOEXEC))
+#define RSOCK_STREAM_TYPE ((SOCK_STREAM) | (SOCK_CLOEXEC))
 
-// NOLINTEND (-Wunused-macros)
 #endif
 
 #endif
