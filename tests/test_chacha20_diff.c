@@ -57,12 +57,12 @@ int main(int argc, char **argv) {
         // since both implementations treat counter overflow as misuse.
         size_t len;
         switch (rng() % 4) {
-        case 0: len = rng() % 130; break; // small, around 1-2 blocks
-        case 1:
-            len = (rng() % 20) * 64 + (rng() % 3) - 1;
-            if ((int64_t)len < 0) len = 0;
-            break; // near block multiples
-        default: len = rng() % (MAX_LEN + 1); break;
+            case 0: len = rng() % 130; break; // small, around 1-2 blocks
+            case 1:
+                len = (rng() % 20) * 64 + (rng() % 3) - 1;
+                if ((int64_t)len < 0) len = 0;
+                break; // near block multiples
+            default: len = rng() % (MAX_LEN + 1); break;
         }
         if (len > MAX_LEN) len = MAX_LEN;
         uint64_t blocks_left = 0x100000000ULL - counter; // blocks available before wrap

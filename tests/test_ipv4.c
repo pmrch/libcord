@@ -11,7 +11,7 @@ typedef struct {
     const char *expected;
 } Cases;
 
-// NOLINTBEGIN (readability-magic-numbers)
+// NOLINTBEGIN(readability-magic-numbers)
 int main(void) {
     int fails = 0;
 
@@ -39,4 +39,4 @@ int main(void) {
     printf("test_ipv4: %zu cases, %d failures\n", sizeof(cases) / sizeof(cases[0]), fails);
     return fails != 0;
 }
-// NOLINTEND (readability-magic-numbers)
+// NOLINTEND(readability-magic-numbers)

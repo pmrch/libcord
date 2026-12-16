@@ -1,16 +1,16 @@
 #include "resolve.h"
-#include "abstraction.h"
 #include "constants.h"
 #include "log.h"
 #include "platform.h"
+#include "types.h"
 #include "utils.h"
 
 #include <errno.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MAX_DOMAIN_LEN 254
+#define ANSWER_SIZE_CAP 4096
 
 // NOLINTNEXTLINE readability-identifier-length
 static inline u16 pack_flags(u8 qr, u8 opcode, u8 aa, u8 tc, u8 rd, u8 ra, u8 z, u8 rcode) {
@@ -60,20 +60,9 @@ static inline void encode_hostname(const char *hostname, u32 *final_len, u8 *res
 }
 
 static inline void print_encoded(const u8 *encoded, u64 len) {
-    // clang-format off
-    char buf[(BITS32 << 1) - (BITS32 >> 1)] = {0};
-
-    const u8 *ptr = encoded;
-    u64 off  = 0;
-    // clang-format on
-
-    for (size_t i = 0; i < len; i++) {
-        i32 res = snprintf(buf + off, sizeof(buf), "%02X ", ptr[i]);
-        if (res >= 0) { off += (u64)res; }
-    }
-
-    buf[off - 1] = '\0';
-    LOG_DEBUG("Encoded hostname: %s", buf);
+    char hexbuf[3 << 4];
+    buf_to_hex(encoded, len, hexbuf, sizeof(hexbuf), UPPERCASE_SPACE);
+    LOG_DEBUG("Encoded hostname: %s", hexbuf);
 }
 
 static inline void create_packet(u8 *restrict encoded, Lengths *lens, u8 *restrict packet) {
@@ -115,10 +104,9 @@ static u64 get_answer(sock_type_t sock, packet_t restrict packet, socklen_t pack
     socklen_t addr_len = sizeof(in_addr);
 
     LOG_DEBUG("%s", "Receiving response from DNS nameserver...");
-    i64 recvd = SOCK_RECVFROM(sock, answer, 1 << TWELVE, 0, (saddr *)&in_addr, &addr_len);
-    LOG_DEBUG("Got recvd: %lli", (long long int)recvd);
+    i64 recvd = sock_recvfrom(sock, answer, ANSWER_SIZE_CAP, 0, (saddr *)&in_addr, &addr_len);
 
-    if (SOCK_RECV_FAIL(recvd)) {
+    if (sock_recv_fail(recvd)) {
         LOG_ERROR("Failed to receive message due to error: %d!", GET_ERROR_CODE);
         return UINT64_MAX;
     }
@@ -172,36 +160,30 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
     }
 
     LOG_DEBUG("hostname: %s | results: %p | num_results: %p", hostname, (void *)results, (void *)num_results);
-    saddr_in in_addr = {.sin_family = AF_INET, .sin_port = htons(DNS_PORT), .sin_addr.s_addr = htonl(DNS_SERVER)};
+    saddr_in    in_addr = {.sin_family = AF_INET, .sin_port = htons(DNS_PORT), .sin_addr.s_addr = htonl(DNS_SERVER)};
+    sock_type_t sock_fd = socket(AF_INET, RSOCK_UDP_TYPE, IPPROTO_UDP);
 
-    // NOLINTNEXTLINE (android-cloexec-socket)
-    sock_type_t sock_fd = socket(AF_INET, RSOCK_TYPE, IPPROTO_UDP);
-
-    if (SOCK_CREATE_FAIL(sock_fd)) {
+    if (sock_create_fail(sock_fd)) {
         LOG_ERROR("Failed to open socket: %s | %li", get_error_string(errno), (long)sock_fd);
         return;
     }
 
-    u8 success;
-    SOCKOPT_TIMEOUT_RECV(sock_fd, EIGHT, success);
-    if (!success) {
+    if (!sockopt_timeout_recv(sock_fd, EIGHT)) {
         sock_close(sock_fd);
         LOG_ERROR("%s", "setsockopt failed\n");
         return;
     }
 
     // The number of bytes the hostname encode takes up
-    // clang-format off
     Lengths lens = {0};
-    u8 packet[BITS64] = {0};
-    // clang-format on
 
+    u8 packet[BITS64]  = {0};
     u8 encoded[BITS32] = {0};
     encode_hostname(hostname, &lens.encode_len, encoded);
 
     create_packet(encoded, &lens, packet);
     print_encoded(encoded, lens.encode_len);
-    u8 ansbuf[1 << TWELVE] = {0};
+    u8 ansbuf[ANSWER_SIZE_CAP] = {0};
 
     // Receive the answer if possible
     u64 answer = get_answer(sock_fd, (packet_t)packet, lens.packet_size, in_addr, (answer_t)ansbuf);

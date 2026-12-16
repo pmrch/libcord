@@ -14,18 +14,15 @@ typedef int32_t i32;
 typedef int16_t i16;
 typedef int8_t  i8;
 
-typedef void (*Destructor)(void *);
 typedef u64 fe51[LIMBS];
 
 typedef const u8 *ro_bytes;
 typedef const u8 *restrict ro_bytes_r;
 typedef const char *restrict const str_ref;
 
-typedef struct {
-    Destructor  func;
-    void       *obj;
-    const char *name;
-} Freeable;
+typedef struct sockaddr_in  saddr_in;
+typedef struct sockaddr_in6 saddr_in6;
+typedef struct sockaddr     saddr;
 
 typedef struct {
     u64 low_bits;
@@ -36,34 +33,30 @@ typedef struct {
     u64 t0, t1, t2, t3, t4;
 } LimbRepr;
 
-// NOLINTBEGIN (-Wunused-macros)
-#define TRUE 1
-#define FALSE (!TRUE)
-
 #ifndef __SIZEOF_INT128__
 typedef pseudo_u128 u128;
 #else
 typedef __uint128_t u128;
 #endif
 
-#ifdef _MSC_VER
+#ifdef _WIN32
 #pragma comment(lib, "ws2_32.lib")
 #include <WinSock2.h>
+#include <ws2tcpip.h>
 
 typedef SOCKET sock_type_t;
-typedef int    socklen_t;
 
-#define RSOCK_TYPE SOCK_DGRAM
-#define RSOCK_STREAM_TYPE SOCK_STREAM
+static const int RSOCK_UDP_TYPE = SOCK_DGRAM;
+static const int RSOCK_TCP_TYPE = SOCK_STREAM;
 
 #else
 #include <sys/socket.h>
 
-#define RSOCK_TYPE (SOCK_DGRAM | SOCK_CLOEXEC)
-#define RSOCK_STREAM_TYPE (SOCK_STREAM | SOCK_CLOEXEC)
 typedef int32_t sock_type_t;
 
-// NOLINTEND (-Wunused-macros)
+static const int RSOCK_UDP_TYPE = (SOCK_DGRAM | SOCK_CLOEXEC);
+static const int RSOCK_TCP_TYPE = (SOCK_STREAM | SOCK_CLOEXEC);
+
 #endif
 
 #endif

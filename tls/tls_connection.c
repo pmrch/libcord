@@ -2,16 +2,17 @@
 #include "platform.h"
 #include "resolve.h"
 #include "tls.h"
+#include "types.h"
 #include "utils.h"
 
-#define HTTPS_PORT 443
+TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
+    conn->socket = socket(AF_INET, RSOCK_TCP_TYPE, 0);
+    memcpy(conn->hostname, hostname, strlen(hostname));
 
-i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname) {
-    conn->socket = socket(AF_INET, RSOCK_STREAM_TYPE, 0);
-    if (SOCK_CREATE_FAIL(conn->socket)) {
+    if (sock_create_fail(conn->socket)) {
         LOG_ERROR("%s", "Failed to create the socket");
         conn->socket = 0;
-        return -1;
+        return TLS_ERR_TRANSPORT;
     }
 
     u32 addresses[DECODED_ANSWERS] = {0};
@@ -21,17 +22,17 @@ i32 tls_connect(TlsConnection *restrict conn, const char *restrict hostname) {
     get_addr_ipv4(hostname, addresses, &num_decoded);
     u32 main_addr = addresses[0];
 
-    saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(HTTPS_PORT), .sin_family = AF_INET};
+    saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(port), .sin_family = AF_INET};
     socklen_t len  = sizeof(addr);
 
-    if (SOCK_CONN_FAIL(connect(conn->socket, (saddr *)&addr, len))) {
+    if (sock_conn_fail(connect(conn->socket, (saddr *)&addr, len))) {
         char ipv[BITS16] = {0};
         get_formatted_ipv4(ntohl(addr.sin_addr.s_addr), (u8 *)ipv);
 
         LOG_ERROR("Failed to connect to server: %s, error code: %d, fd: %li. Closing socket", ipv, GET_ERROR_CODE, (long)conn->socket);
         sock_close(conn->socket);
-        return -1;
+        return TLS_ERR_TRANSPORT;
     }
 
-    return 0;
+    return TLS_OK;
 }

@@ -1,10 +1,15 @@
 CC = clang
 
-DONNA_CFLAGS = -std=c99 -O2 -w -D_POSIX_C_SOURCE=200809L
+DONNA_CFLAGS = -std=c99 -O3 -w -D_POSIX_C_SOURCE=200809L
 STRICT_FLAGS ?=  -Wall -Wno-jump-misses-init -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-c++-keyword -Wno-padded
-CFLAGS = -std=c99 -O2 -D_POSIX_C_SOURCE=200809L -g -I../include -I../internal -I../deps/donna $(STRICT_FLAGS)
 
-LDFLAGS = -L../lib -lcord
+CFLAGS = -std=c99 -O3 -D_POSIX_C_SOURCE=200809L -g -I../include -I../internal -I../deps/donna $(STRICT_FLAGS)
+LDFLAGS = -L../lib -lcord -flto
+
+#SAN_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined
+#CFLAGS    = -std=c99 -O1 -D_POSIX_C_SOURCE=200809L -g -I../include -I../internal -I../deps/donna $(STRICT_FLAGS) $(SAN_FLAGS)
+#LDFLAGS   = -L../lib -lcord $(SAN_FLAGS)
+
 TESTS_SRC := $(wildcard test_*.c)
 
 TESTS := $(patsubst %.c,%,$(TESTS_SRC))
@@ -18,6 +23,9 @@ test_fe: test_fe.c ../deps/donna/curve25519_donna.o
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 test_chacha20_diff: test_chacha20_diff.c
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS) -lsodium
+
+test_poly1305: test_poly1305.c
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS) -lsodium
 
 %: %.c

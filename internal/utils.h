@@ -1,15 +1,25 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#define EXECUTE_SCOPED
+#define MIN(x, y) (x < y ? x : y)
+#define MAX(x, y) (x > y ? x : y)
+
 #include "constants.h"
 #include "log.h"
 #include "types.h"
+
 #include <string.h>
 
 static const char HEX_TABLE[BITS16]       = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
 static const char HEX_TABLE_UPPER[BITS16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-#define EXECUTE_SCOPED
+typedef enum {
+    UPPERCASE,
+    LOWERCASE,
+    UPPERCASE_SPACE,
+    LOWERCASE_SPACE
+} HexFormattingOption;
 
 #ifndef __SIZEOF_INT128__
 u128 u128_add(u128 left, u128 right);
@@ -18,11 +28,20 @@ u128 u128_add_u64(u128 num_a, u64 num_b);
 u128 u128_shr51(u128 num_a);
 
 #else
+static inline u128 u64_to_u128(u64 low, u64 high) { return (((u128)high << BITS64) | low); }
+
+static inline u64 u128_high(u128 num) { return (u64)(num >> BITS64); }
+static inline u64 u128_low(u128 num) { return (u64)num; }
+
 static inline u128 mul_u64(u64 term1, u64 term2) { return (u128)term1 * (u128)term2; }
 static inline u128 u128_add(u128 term1, u128 term2) { return term1 + term2; }
-static inline u64  u128_shr51(u128 term1) { return (u64)(term1 >> LIMB_SIZE); }
 
+static inline u128 u128_shr51(u128 num) { return num >> LIMB_SIZE; }
+static inline u128 u128_shrn(u128 num, u8 n) { return num >> n; }
+static inline u64  u128_shr64(u128 num, const u8 SHIFT) { return (u64)(num >> SHIFT); }
 #endif
+
+void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len);
 
 // out must be at least be able to contain characters xxx.xxx.xxx.xxx
 // so it must be able to hold 16 characters including null-terminator
@@ -31,42 +50,31 @@ void get_formatted_ipv4(u32 word, u8 *restrict out);
 // Generates cryptographically safe random bytes using the OS RNG
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
-static inline u8 buf_to_hex_ns(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len) {
-    char *local_buf = hexbuf;
-    u64   local_off = 0;
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict hex, u64 hex_cap, HexFormattingOption option) {
+    u8 is_lowercase    = option == LOWERCASE || option == LOWERCASE_SPACE;
+    u8 need_whitespace = option == LOWERCASE_SPACE || option == UPPERCASE_SPACE;
+    u8 iter_step_len   = need_whitespace ? 3 : 2;
 
-    u64 required = (buflen * 2) + 1;
-    if (required > hexbuf_len) { LOG_WARN("%s", "Truncating hex output"); }
-    memset(local_buf, 0, hexbuf_len);
+    u16 local_offset = 0;
+    u64 required_cap = (hex_cap - 1) / iter_step_len;
+    u64 iter_count   = buflen < required_cap ? buflen : required_cap;
 
-    for (u64 i = 0; i < buflen; i++) {
-        if (i > (hexbuf_len - 2)) { break; }
+    if (hex_cap == 0) { return; }
+    memset(hex, 0, hex_cap);
 
-        u8 cur_byte = buffer[i];
+    if (iter_count < buflen) { LOG_WARN("Hex buffer will truncate: %lu -> %lu", buflen, required_cap); }
+    const char *const HEX_TABLE_LOCAL = is_lowercase ? HEX_TABLE : HEX_TABLE_UPPER;
 
-        local_buf[local_off++] = HEX_TABLE[(cur_byte >> 4) & MASK_NIBBLE];
-        local_buf[local_off++] = HEX_TABLE[cur_byte & MASK_NIBBLE];
+    for (u64 i = 0; i < iter_count; i++) {
+        u8 cur_byte = buf[i];
+
+        hex[local_offset++] = HEX_TABLE_LOCAL[(cur_byte >> 4) & MASK_TOP4];
+        hex[local_offset++] = HEX_TABLE_LOCAL[cur_byte & MASK_TOP4];
+        if (need_whitespace && i < iter_count - 1) { hex[local_offset++] = ' '; }
     }
 
-    local_buf[local_off] = '\0';
-    return TRUE;
-}
-
-static inline u8 buf_to_hex_upper(const u8 *buffer, u64 buflen, char *restrict hexbuf, u64 hexbuf_len) {
-    memset(hexbuf, 0, hexbuf_len);
-    if ((buflen * 3) + 1 > hexbuf_len) { return FALSE; }
-
-    uint64_t local_off = 0;
-    for (uint64_t i = 0; i < buflen; i++) {
-        uint8_t cur_byte = buffer[i];
-
-        hexbuf[local_off++] = HEX_TABLE_UPPER[(cur_byte >> 4) & MASK_NIBBLE];
-        hexbuf[local_off++] = HEX_TABLE_UPPER[cur_byte & MASK_NIBBLE];
-        hexbuf[local_off++] = ' ';
-    }
-
-    hexbuf[local_off] = '\0';
-    return TRUE;
+    hex[local_offset] = '\0';
 }
 
 static inline u16 generate_random_u16(void) {
@@ -77,16 +85,25 @@ static inline u16 generate_random_u16(void) {
 }
 
 // Converts 8 Little Endian bytes into 64-bit unsigned integer
-static inline u64 u64_from_bytes_le(const u8 *restrict bytes) {
-    u64 result = (u64)bytes[0];
-    for (u8 i = 1; i < ONE_BYTE; i++) { result |= ((u64)bytes[i] << (ONE_BYTE * i)); }
+static inline u64 load_le64(const u8 *restrict bytes) {
+    u64 result = 0;
+    for (u8 i = 0; i < ONE_BYTE; i++) { result |= ((u64)bytes[i] << (ONE_BYTE * i)); }
+    return result;
+}
+
+// Converts 16 bytes of little endian to 128-bit unsigned integer
+static inline u128 load_le128(const u8 *restrict bytes) {
+    u128 result;
+    u64  lower64 = load_le64(bytes);
+    u64  upper64 = load_le64(bytes + EIGHT);
+
+    result = u64_to_u128(lower64, upper64);
     return result;
 }
 
 // Converts 64-bit unsigned integer into 8 Little Endian bytes
-static inline void u64_to_bytes(u64 value, u8 *restrict out) {
-    for (u8 i = 1; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
-    out[0] = value & MASK_BYTE;
+static inline void store_le64(u64 value, u8 *restrict out) {
+    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
 }
 
 // Bytes here is 4 bytes, the size of a 32-bit unsigned integer
@@ -111,12 +128,8 @@ static inline u8 hex_val(char ascii_char) {
 
 // Convert a 64-character hex string into a 32-byte array (Little-Endian)
 // output parameter bytes must be exactly 32-bytes big
-static inline void hex_to_bytes(const char *restrict hex, u8 *restrict bytes) {
-    for (u8 i = 0; i < BITS32; i++) {
-        u8 high  = hex_val(hex[(u64)i * 2]);
-        u8 low   = hex_val(hex[((u64)i * 2) + 1]);
-        bytes[i] = (u8)((high << 4) | low);
-    }
+static inline void hex_to_bytes(const char *restrict hex, u8 *restrict bytes, u64 len) {
+    for (u64 i = 0; i < len; i++) { bytes[i] = (u8)((hex_val(hex[2 * i]) << 4) | hex_val(hex[(2 * i) + 1])); }
 }
 
 static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset) {
@@ -127,6 +140,9 @@ static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset
     *offset = local_off;
 }
 
-void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len);
+static inline void secure_wipe(void *ptr, size_t len) {
+    volatile u8 *vptr = (volatile u8 *)ptr;
+    while (len-- > 0) { *vptr++ = 0; }
+}
 
 #endif

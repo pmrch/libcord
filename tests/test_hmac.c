@@ -3,7 +3,7 @@
 #include <string.h>
 
 // Helper to print hex for debugging
-// NOLINTBEGIN (readability-magic-numbers)
+// NOLINTBEGIN(readability-magic-numbers)
 /*static void print_hex(const u8 *buf, size_t len) {
     for (size_t i = 0; i < len; i++) { printf("%02x", buf[i]); }
     printf("\n");
@@ -83,7 +83,7 @@ static void test_hmac_sha256(void) {
     }
 }
 
-// NOLINTEND (readability-magic-numbers)
+// NOLINTEND(readability-magic-numbers)
 
 int main(void) {
     test_hmac_sha256();
