@@ -1,6 +1,7 @@
 #ifndef CDISCORD_CHACHA20_H
 #define CDISCORD_CHACHA20_H
 
+#include "platform.h"
 #include "types.h"
 
 #define Q1 16
@@ -22,8 +23,12 @@
 #define CHACHA_NONCE_BYTES 12U
 
 #define WORD_BITS 32U
+#define CHACHA20_STATE_SIZE 132U
+#define CHACHA20_STATE_ALIGNMENT 16U
 
-struct ChaCha20State;
+typedef struct ALIGN(CHACHA20_STATE_ALIGNMENT) {
+    unsigned char bytes[CHACHA20_STATE_SIZE];
+} ChaCha20State;
 
 static inline u32 rotl32(u32 num, u32 diff) { return (num << diff) | (num >> (WORD_BITS - diff)); }
 
@@ -53,11 +58,17 @@ static inline void qround(u32 *restrict keystream, u32 idx1, u32 idx2, u32 idx3,
 }
 
 //  Context must not be NULL. Key is 256-bit (32 bytes). Nonce is 96-bit (12 bytes)
-void chacha20_init(struct ChaCha20State *restrict ctx, const u8 *restrict key, u32 initial_counter, const u8 *restrict nonce);
+void chacha20_init(ChaCha20State *restrict state, const u8 *restrict key, u32 initial_counter, const u8 *restrict nonce);
+
+// Get a copy of the serialized final block into the destined buffer. Must be at least 64 bytes
+void chacha20_get_serialized_n(const ChaCha20State *restrict state, u8 *restrict out_serialized, u64 n_bytes);
 
 // Performs the main block operation on the current ChaCha state
-void chacha20_block(struct ChaCha20State *restrict ctx);
+void chacha20_block(ChaCha20State *restrict state);
 
-i8 chacha20_encrypt(struct ChaCha20State *restrict ctx, str_ref TEXT, u64 len, u8 *restrict out);
+// Wipes clean all present secrets and sensitive keys
+void chacha20_destroy(ChaCha20State *restrict state);
+
+i8 chacha20_encrypt(ChaCha20State *restrict state, str_ref TEXT, u64 len, u8 *restrict out);
 
 #endif

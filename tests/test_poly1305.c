@@ -32,22 +32,22 @@ enum feed_mode {
 static const char *const FEED_NAMES[FEED_MODE_COUNT] = {"oneshot", "bytewise", "random-chunks"};
 
 static void mac_ours(const u8 key[32], const u8 *msg, size_t len, enum feed_mode mode, u8 tag[16]) {
-    char                  buf[96] = {0};
-    struct Poly1305State *state   = make_poly1305_state(buf, sizeof(buf));
+    char buf[96] = {0};
 
-    poly1305_init(state, key);
+    Poly1305State state;
+    poly1305_init(&state, key);
 
     switch (mode) {
-        case FEED_ONESHOT: poly1305_update(state, msg, len); break;
+        case FEED_ONESHOT: poly1305_update(&state, msg, len); break;
         case FEED_BYTEWISE:
-            for (size_t i = 0; i < len; i++) { poly1305_update(state, msg + i, 1); }
+            for (size_t i = 0; i < len; i++) { poly1305_update(&state, msg + i, 1); }
             break;
         case FEED_RANDOM_CHUNKS: {
             size_t pos = 0;
             while (pos < len) {
                 size_t n = (size_t)(rng_next() % 41); // 0..40, zero-length updates included
                 if (n > len - pos) { n = len - pos; }
-                poly1305_update(state, msg + pos, n);
+                poly1305_update(&state, msg + pos, n);
                 pos += n;
             }
             break;
@@ -55,7 +55,7 @@ static void mac_ours(const u8 key[32], const u8 *msg, size_t len, enum feed_mode
         default: break;
     }
 
-    poly1305_finish(state, tag);
+    poly1305_finish(&state, tag);
 }
 
 static void print_hex(FILE *f, const u8 *p, size_t n) {

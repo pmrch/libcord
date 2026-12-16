@@ -48,16 +48,16 @@ void fe51_mul(const u64 *restrict a, u64 *restrict result, const u64 *restrict b
     add3 = u128_add(add3, mul_u64(a[4] * PRIME, b[4]));
 
     // Map terms to radix-51 limbs
-    CARRY_NEXT(result, 0, add0, add1);
-    CARRY_NEXT(result, 1, add1, add2);
-    CARRY_NEXT(result, 2, add2, add3);
-    CARRY_NEXT(result, 3, add3, add4);
+    carry_next51(result, 0, add0, &add1);
+    carry_next51(result, 1, add1, &add2);
+    carry_next51(result, 2, add2, &add3);
+    carry_next51(result, 3, add3, &add4);
 
-    CARRY_LAST(result, 4, add4, carry);
+    carry_last51(result, 4, add4, &carry);
 
     // THE FIX: We must propagate the carry from result[0] before we return!
     // Otherwise, result[0] might be > 2^51 when we exit.
-    REDUCE_FOLD(result, carry);
+    reduce_fold51(result, carry);
 }
 
 void fe51_sq(u64 *out, const u64 *a) {
@@ -77,16 +77,16 @@ void fe51_sq(u64 *out, const u64 *a) {
     m4 = u128_add(m4, mul_u64(limbs.t2, limbs.t2));
 
     // MAP
-    CARRY_NEXT(out, 0, m0, m1);
-    CARRY_NEXT(out, 1, m1, m2);
-    CARRY_NEXT(out, 2, m2, m3);
-    CARRY_NEXT(out, 3, m3, m4);
+    carry_next51(out, 0, m0, &m1);
+    carry_next51(out, 1, m1, &m2);
+    carry_next51(out, 2, m2, &m3);
+    carry_next51(out, 3, m3, &m4);
 
-    CARRY_LAST(out, 4, m4, carry);
+    carry_last51(out, 4, m4, &carry);
 
     // THE FIX: We must propagate the carry from result[0] before we return!
     // Otherwise, result[0] might be > 2^51 when we exit.
-    REDUCE_FOLD(out, carry);
+    reduce_fold51(out, carry);
 }
 
 static inline void fe51_pow2k(u64 *restrict out, const u64 *restrict input, u64 k) {

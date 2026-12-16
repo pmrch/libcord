@@ -21,5 +21,5 @@ jobs:
           make -pn | grep -E '^(TESTS_SRC|TESTS) =' || true
 
           echo "=== Clean build ==="
+          make test_on_ci -j$(nproc)
           make clean
-          make --trace test -j$(nproc)

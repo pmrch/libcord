@@ -9,13 +9,6 @@
 #include "utils.h"
 
 #define HELLO_SIZE 512
-
-#define HKDF_EXTRACT(salt, out, ikm) \
-    hkdf_extract((salt), (salt) == NULL ? 0 : sizeof((salt)), (out), sizeof((out)), (ikm), sizeof((ikm)))
-
-#define HKDF_EXPAND_LABEL(secret, label, context, out) \
-    hkdf_expand_label((secret), sizeof((secret)), (label), (context), (context) == NULL ? 0 : sizeof((context)), (out), sizeof((out)))
-
 static THREAD_LOCAL char HEXBUF[1 << TEN];
 
 static TlsResult tls_send_client_hello(TlsConnection *restrict conn) {

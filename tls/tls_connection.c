@@ -2,13 +2,14 @@
 #include "platform.h"
 #include "resolve.h"
 #include "tls.h"
+#include "types.h"
 #include "utils.h"
 
 TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
-    conn->socket = socket(AF_INET, RSOCK_STREAM_TYPE, 0);
+    conn->socket = socket(AF_INET, RSOCK_TCP_TYPE, 0);
     memcpy(conn->hostname, hostname, strlen(hostname));
 
-    if (SOCK_CREATE_FAIL(conn->socket)) {
+    if (sock_create_fail(conn->socket)) {
         LOG_ERROR("%s", "Failed to create the socket");
         conn->socket = 0;
         return TLS_ERR_TRANSPORT;
@@ -24,7 +25,7 @@ TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostnam
     saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(port), .sin_family = AF_INET};
     socklen_t len  = sizeof(addr);
 
-    if (SOCK_CONN_FAIL(connect(conn->socket, (saddr *)&addr, len))) {
+    if (sock_conn_fail(connect(conn->socket, (saddr *)&addr, len))) {
         char ipv[BITS16] = {0};
         get_formatted_ipv4(ntohl(addr.sin_addr.s_addr), (u8 *)ipv);
 

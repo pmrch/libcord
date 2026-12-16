@@ -6,12 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct ChaCha20State {
-    u32 keystream[CHACHA_WORDS];
-    u8  block[CHACHA_BLOCK_BYTES];
-    u8  used, exhausted;
-} ChaCha20State;
-
 // Adapt this if str_ref is not a plain pointer (same wrapper as before)
 static i8 enc(ChaCha20State *c, const u8 *in, u64 len, u8 *out) { return chacha20_encrypt(c, (str_ref)in, len, out); }
 

@@ -5,10 +5,6 @@
 #include "utils.h"
 
 #define MOD_IDENTITY 20U
-#define MASK44 ((UINT64_C(1) << 44) - UINT64_C(1))
-#define MASK42 ((UINT64_C(1) << 42) - UINT64_C(1))
-#define MASK40 ((UINT64_C(1) << 40) - UINT64_C(1))
-#define MASK24 ((UINT64_C(1) << 24) - UINT64_C(1))
 
 #define SHIFT44 44U
 #define SHIFT42 42U
@@ -32,9 +28,9 @@
 
 #define REDUCE_FOLD44(result, carry) do { \
     (result)[0] += MOD_IDENTITY * (carry); \
-    (result)[1] += (result)[0] >> 44; \
+    (result)[1] += (result)[0] >> SHIFT44; \
     (result)[0] &= MASK44; \
-    (result)[2] += (result)[1] >> 44; \
+    (result)[2] += (result)[1] >> SHIFT44; \
     (result)[1] &= MASK44; \
 } while (0)
 

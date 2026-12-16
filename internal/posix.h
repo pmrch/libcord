@@ -1,28 +1,12 @@
 #if !defined(CDISCORD_POSIX_H) && !defined(_WIN32)
 #define CDISCORD_POSIX_H
 
-#define RSOCK_TYPE (SOCK_DGRAM | SOCK_CLOEXEC)
-#define SOCK_RECVFROM(s, buf, len, flags, from, fromlen) \
-    recvfrom((s), (buf), (len), (flags), (from), (fromlen))
-
-#define SOCK_RECV(sock_fd, buf, len, flags) \
-    recv((sock_fd), (u8 *)(buf), (u64)(len), (flags))
-
-#define sock_close(sock_fd) do { close(sock_fd); } while (0)
-
 #define SOCKOPT_TIMEOUT_RECV(sock_fd, secs, failed) do {\
-    struct timeval tv = {0}; \
-    tv.tv_sec = (secs); \
-    i64 res = (i64)setsockopt(sock_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)); \
+    struct timeval tval = {0}; \
+    tval.tv_sec = (secs); \
+    i64 res = (i64)setsockopt(sock_fd, SOL_SOCKET, SO_RCVTIMEO, &tval, sizeof(tval)); \
     (failed) = (u8)(res >= 0); \
 } while (0)
-
-#define SOCK_CREATE_FAIL(sock_fd) ((sock_fd) == -1)
-#define SOCK_RECV_FAIL(recv_status) ((recv_status) < 0)
-#define SOCK_CONN_FAIL(retcode) ((retcode) < 0)
-
-#define INIT_SOCK()
-#define DESTROY_SOCK_FRAME()
 
 #include "constants.h"
 #include "types.h"
@@ -33,8 +17,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-// NOLINTBEGIN(-Wunused-macros)
-
+#define ALIGN(n) __attribute__((aligned(n)))
 #define PACKED __attribute__((packed))
 #define PRINTF_LIKE(idx, p) __attribute__((format(printf, idx, p)))
 
@@ -53,6 +36,23 @@ typedef u8       *answer_t;
 
 static inline double get_clk_ns(tspec *start, tspec *end) {
     return ((double)(end->tv_sec - start->tv_sec) * ONE_BILLION) + (double)(end->tv_nsec - start->tv_nsec);
+}
+
+static inline u8 sock_create_fail(sock_type_t sock_fd) { return (sock_fd == -1); }
+static inline u8 sock_recv_fail(i64 recvd) { return (recvd < 0); }
+static inline u8 sock_conn_fail(i32 retcode) { return (retcode < 0); }
+
+static inline i32 init_sock_frame(void) { return 0; }
+
+static inline void sock_close(sock_type_t sock_fd) { close(sock_fd); }
+static inline void destroy_sock_frame(void) {}
+
+static inline i64 sock_recv(sock_type_t sock_fd, void *buf, u64 len, i32 flags) { // clang-format off
+    return (i64)recv(sock_fd, buf, len, flags);
+} // clang-format on
+
+static inline i64 sock_recvfrom(sock_type_t sock_fd, void *buf, u64 len, i32 flags, struct sockaddr *from, socklen_t *fromlen) {
+    return (i64)recvfrom(sock_fd, buf, len, flags, from, fromlen);
 }
 
 #endif

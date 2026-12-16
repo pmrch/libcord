@@ -9,7 +9,7 @@ UseTab: Never
 TabWidth: 4
 
 # Max line length
-ColumnLimit: 135
+ColumnLimit: 140
 
 # Don't reformat the contents of macros
 SkipMacroDefinitionBody: true

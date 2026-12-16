@@ -3,8 +3,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#define MASK42 ((UINT64_C(1) << 42) - 1)
-
 static void check_mul(const char *name, const u64 a[3], const u64 b[3], const u64 expected[3]) {
     u64 result[3] = {0, 0, 0};
     u64 exp[3]    = {expected[0], expected[1], expected[2]};

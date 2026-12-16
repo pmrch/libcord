@@ -65,6 +65,10 @@ test_on_ci:
 	$(MAKE) lib_static
 	$(MAKE) -C tests test
 
+test: clean get_donna
+	@bear -- $(MAKE) lib_static
+	$(MAKE) -C tests test
+
 tester:
 	@rustc -C opt-level=3 -C lto=thin -C target-cpu=native -C codegen-units=1 utils/tester/src/main.rs -o bin/tester
 

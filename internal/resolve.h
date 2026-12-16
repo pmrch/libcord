@@ -46,10 +46,6 @@ typedef struct {
     u8 rcode : 4;
 } Flags;
 
-typedef struct sockaddr_in  saddr_in;
-typedef struct sockaddr_in6 saddr_in6;
-typedef struct sockaddr     saddr;
-
 void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num_results);
 
 typedef struct {

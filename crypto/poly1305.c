@@ -16,8 +16,6 @@
 #define BCLEARED2 8U
 #define BCLEARED3 12U
 
-#define MASK_BOTTOM_4 0xfcU
-
 #define _16BYTES 16U
 
 #define SHIFT44 44U
@@ -25,7 +23,7 @@
 #define SHIFT24 24U
 #define SHIFT20 20U
 
-typedef struct Poly1305State {
+typedef struct {
     u64 acc[3];
     u64 r_limbs[3];
     u64 s_limbs[3];
@@ -36,7 +34,7 @@ typedef struct Poly1305State {
 
     // padding bytes
     u8 _alignment_pad_[];
-} Poly1305State;
+} Poly1305StateInternal;
 
 // Strictly 16 bytes input expected
 static inline void load_limbs(const u8 *restrict bytes, u64 *restrict out, u64 hibit) {
@@ -51,25 +49,27 @@ static inline void load_limbs(const u8 *restrict bytes, u64 *restrict out, u64 h
 // Buf is 16 bytes
 static inline void poly1305_clamp(u8 *restrict buf) {
     // Clear top 4 bytes
-    buf[TCLEARED1] &= MASK_NIBBLE;
-    buf[TCLEARED2] &= MASK_NIBBLE;
-    buf[TCLEARED3] &= MASK_NIBBLE;
-    buf[TCLEARED4] &= MASK_NIBBLE;
+    buf[TCLEARED1] &= MASK_TOP4;
+    buf[TCLEARED2] &= MASK_TOP4;
+    buf[TCLEARED3] &= MASK_TOP4;
+    buf[TCLEARED4] &= MASK_TOP4;
 
     // Clear bottom 4 bytes
-    buf[BCLEARED1] &= MASK_BOTTOM_4;
-    buf[BCLEARED2] &= MASK_BOTTOM_4;
-    buf[BCLEARED3] &= MASK_BOTTOM_4;
+    buf[BCLEARED1] &= MASK_BOTTOM2;
+    buf[BCLEARED2] &= MASK_BOTTOM2;
+    buf[BCLEARED3] &= MASK_BOTTOM2;
 }
 
-static inline void poly1305_block(Poly1305State *state, const u8 *block, u64 hibit) {
+static inline void poly1305_block(Poly1305StateInternal *restrict state, const u8 *restrict block, u64 hibit) {
     u64 n_tmp[3];
     load_limbs(block, n_tmp, hibit); // clang-format off
     fe44_add(state->acc, n_tmp); 
     fe44_mul(state->acc, state->r_limbs);
 }
 
-void poly1305_finish(Poly1305State *restrict state, u8 *restrict tag) {
+void poly1305_finish(Poly1305State *restrict state_pub, u8 *restrict tag) {
+    Poly1305StateInternal *state = (Poly1305StateInternal *)state_pub;
+
     if (state->buf_len > 0) {
         u8 block[_16BYTES] = {0};
         memcpy(block, state->buf, state->buf_len);
@@ -93,7 +93,9 @@ void poly1305_finish(Poly1305State *restrict state, u8 *restrict tag) {
     store_le64(high, tag + ONE_BYTE);
 }
 
-void poly1305_update(Poly1305State *restrict state, const u8 *restrict msg, u64 msglen) {
+void poly1305_update(Poly1305State *restrict state_pub, const u8 *restrict msg, u64 msglen) {
+    Poly1305StateInternal *state = (Poly1305StateInternal *)state_pub;
+
     if (state->buf_len > 0) {
         u64 need = _16BYTES - state->buf_len;
         u64 take = msglen < need ? msglen : need;
@@ -120,7 +122,8 @@ void poly1305_update(Poly1305State *restrict state, const u8 *restrict msg, u64 
     }
 }
 
-void poly1305_init(Poly1305State *restrict state, const u8 *restrict key) {
+void poly1305_init(Poly1305State *restrict state_pub, const u8 *restrict key) {
+    Poly1305StateInternal *state = (Poly1305StateInternal *)state_pub;
     u8 rbuf[_16BYTES];
 
     state->buf_len = 0;
@@ -133,14 +136,9 @@ void poly1305_init(Poly1305State *restrict state, const u8 *restrict key) {
     load_limbs(key + _16BYTES, state->s_limbs, 0);
 }
 
-Poly1305State *make_poly1305_state(void *restrict ptr, u64 size) {
-    assert(sizeof(Poly1305State) == size);
-    return (Poly1305State *)ptr;
+void poly1305_destroy(Poly1305State *restrict state_pub) {
+    if (state_pub != NULL) {
+        Poly1305StateInternal *state = (Poly1305StateInternal *)state_pub;
+        secure_wipe(state, sizeof(*state));
+    }
 }
-
-/*
-poly1305_mac(msg, key):
-    a += s
-    return num_to_16_le_bytes(a)
-    end
-*/

@@ -6,12 +6,21 @@
 #define A24 ((A - 2) / 4)
 #define PRIME 19ULL
 
-#define p_01 0xFFFFFFFFFFFDAULL
-#define P 0xFFFFFFFFFFFFEUL
+#define X25519_KEYSIYZE 32U
+#define FE51_BIAS_L0 0xFFFFFFFFFFFDAULL
+#define FE51_BIAS_HIGH 0xFFFFFFFFFFFFEUL
 
-// Bitmasks for radix-51 limb operations
-#define MASK32 0xFFFFFFFFULL
-#define MASK51 0x7ffffffffffffULL
+// Bitmasks
+#define MASK_BYTE ((UINT64_C(1) << 8) - UINT64_C(1))
+#define MASK_TOP4 ((UINT64_C(1) << 4) - UINT64_C(1))
+#define MASK_BOTTOM2 ((UINT8_C(1) << 8) - (UINT8_C(1) << 2))
+
+#define MASK32 ((UINT64_C(1) << 32) - UINT64_C(1))
+#define MASK51 ((UINT64_C(1) << 51) - UINT64_C(1))
+#define MASK44 ((UINT64_C(1) << 44) - UINT64_C(1))
+#define MASK42 ((UINT64_C(1) << 42) - UINT64_C(1))
+#define MASK40 ((UINT64_C(1) << 40) - UINT64_C(1))
+#define MASK24 ((UINT64_C(1) << 24) - UINT64_C(1))
 
 #define ONE_BILLION 1000000000ULL
 #define ONE_MILLION 1000000ULL
@@ -41,8 +50,6 @@
 #define BITS32 32U
 #define BITS64 64U
 
-#define X25519_KEYSIYZE 32U
-
 // IPv4 formatting utility
 #define ASCII_OFFSET 10ULL
 
@@ -67,9 +74,6 @@
 #define TLS1_1 0x0302
 #define TLS1_2 0x0303
 #define TLS1_3 0x0304
-
-#define MASK_BYTE 0xFF
-#define MASK_NIBBLE 0x0F
 
 #define APPLICATION_DATA 0x17
 #define TYPE_HANDSHAKE 0x16
@@ -105,7 +109,7 @@
 #define TLS_KEY_SHARE_KEX_X25519 0x001d
 #define TLS_KEY_SHARE_PUBKEY_LEN 0x0020
 
-// Numbers
+// Numbers for clang-tidy
 #define FOUR 0x04U
 #define FIVE 0x05U
 #define SIX 0x06U
@@ -119,7 +123,7 @@
 #define FOURTEEN 0x0eU
 #define FIFTEEN 0x0fU
 
-// ChaCha20-Poly1305 constants
+// ChaCha20 constants
 #define CONST_WORD0 0x61707865
 #define CONST_WORD1 0x3320646e
 #define CONST_WORD2 0x79622d32

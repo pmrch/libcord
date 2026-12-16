@@ -2,6 +2,8 @@
 #define UTILS_H
 
 #define EXECUTE_SCOPED
+#define MIN(x, y) (x < y ? x : y)
+#define MAX(x, y) (x > y ? x : y)
 
 #include "constants.h"
 #include "log.h"
@@ -67,8 +69,8 @@ static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict
     for (u64 i = 0; i < iter_count; i++) {
         u8 cur_byte = buf[i];
 
-        hex[local_offset++] = HEX_TABLE_LOCAL[(cur_byte >> 4) & MASK_NIBBLE];
-        hex[local_offset++] = HEX_TABLE_LOCAL[cur_byte & MASK_NIBBLE];
+        hex[local_offset++] = HEX_TABLE_LOCAL[(cur_byte >> 4) & MASK_TOP4];
+        hex[local_offset++] = HEX_TABLE_LOCAL[cur_byte & MASK_TOP4];
         if (need_whitespace && i < iter_count - 1) { hex[local_offset++] = ' '; }
     }
 
@@ -127,7 +129,7 @@ static inline u8 hex_val(char ascii_char) {
 // Convert a 64-character hex string into a 32-byte array (Little-Endian)
 // output parameter bytes must be exactly 32-bytes big
 static inline void hex_to_bytes(const char *restrict hex, u8 *restrict bytes, u64 len) {
-    for (u64 i = 0; i < len; i++) { bytes[i] = (u8)((hex_val(hex[2 * i]) << 4) | hex_val(hex[2 * i + 1])); }
+    for (u64 i = 0; i < len; i++) { bytes[i] = (u8)((hex_val(hex[2 * i]) << 4) | hex_val(hex[(2 * i) + 1])); }
 }
 
 static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset) {
@@ -136,6 +138,11 @@ static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset
     buffer[local_off++] = num & MASK_BYTE;
 
     *offset = local_off;
+}
+
+static inline void secure_wipe(void *ptr, size_t len) {
+    volatile u8 *vptr = (volatile u8 *)ptr;
+    while (len-- > 0) { *vptr++ = 0; }
 }
 
 #endif

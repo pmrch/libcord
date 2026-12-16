@@ -148,9 +148,9 @@ static TlsResult recv_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_
 
     while (bytes_to_read > 0) {
         if (bufsize >= bytes_to_read) {
-            current_recvd = SOCK_RECV(sock_fd, buf + *bytes_read, bytes_to_read, 0);
+            current_recvd = sock_recv(sock_fd, buf + *bytes_read, bytes_to_read, 0);
         } else {
-            current_recvd = SOCK_RECV(sock_fd, buf + *bytes_read, bufsize, 0);
+            current_recvd = sock_recv(sock_fd, buf + *bytes_read, bufsize, 0);
         }
 
         if (recv_retries >= 4) {
@@ -158,7 +158,7 @@ static TlsResult recv_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_
             return TLS_ERR_TRANSPORT;
         }
 
-        if (SOCK_RECV_FAIL(current_recvd)) {
+        if (sock_recv_fail(current_recvd)) {
             LOG_ERROR("Failed to receive next %lu bytes from socket, status: %li", bytes_to_read, current_recvd);
             recv_retries++;
             continue;
