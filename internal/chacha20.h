@@ -4,10 +4,10 @@
 #include "platform.h"
 #include "types.h"
 
-#define Q1 16
-#define Q2 12
-#define Q3 8
-#define Q4 7
+#define QUARTER1 16
+#define QUARTER2 12
+#define QUARTER3 8
+#define QUARTER4 7
 
 #define COUNTER_INDEX 12U
 #define NONCE_WORD0 13U
@@ -18,7 +18,6 @@
 #define CHACHA_FULL_ROUNDS 10U
 #define CHACHA_BLOCK_BYTES 64U
 
-#define CHACHA_FLOOR 64.0
 #define CHACHA_KEY_BYTES 32U
 #define CHACHA_NONCE_BYTES 12U
 
@@ -40,16 +39,16 @@ static inline void qround(u32 *restrict keystream, u32 idx1, u32 idx2, u32 idx3,
     u32 num4 = keystream[idx4];
 
     num1 += num2;
-    num4 = rotl32(num4 ^ num1, Q1);
+    num4 = rotl32(num4 ^ num1, QUARTER1);
 
     num3 += num4;
-    num2 = rotl32(num2 ^ num3, Q2);
+    num2 = rotl32(num2 ^ num3, QUARTER2);
 
     num1 += num2;
-    num4 = rotl32(num4 ^ num1, Q3);
+    num4 = rotl32(num4 ^ num1, QUARTER3);
 
     num3 += num4;
-    num2 = rotl32(num2 ^ num3, Q4);
+    num2 = rotl32(num2 ^ num3, QUARTER4);
 
     keystream[idx1] = num1;
     keystream[idx2] = num2;
@@ -60,7 +59,8 @@ static inline void qround(u32 *restrict keystream, u32 idx1, u32 idx2, u32 idx3,
 //  Context must not be NULL. Key is 256-bit (32 bytes). Nonce is 96-bit (12 bytes)
 void chacha20_init(ChaCha20State *restrict state, const u8 *restrict key, u32 initial_counter, const u8 *restrict nonce);
 
-// Get a copy of the serialized final block into the destined buffer. Must be at least 64 bytes
+// Get a copy of the serialized final block into the destined buffer. Must be at least provided
+// n_bytes bytes
 void chacha20_get_serialized_n(const ChaCha20State *restrict state, u8 *restrict out_serialized, u64 n_bytes);
 
 // Performs the main block operation on the current ChaCha state

@@ -15,37 +15,37 @@ void fe51_frombytes(const u8 *restrict bytes, u64 *restrict output) {
     pack_values(terms, output);
 }
 
-void fe51_mul(const u64 *restrict a, u64 *restrict result, const u64 *restrict b) {
+void fe51_mul(const u64 *restrict left, u64 *restrict result, const u64 *restrict right) {
     u64 carry = 0; // Reserved for later
 
-    u128 sub_res1 = u128_add(mul_u64(a[2], b[1]), mul_u64(a[3], b[0]));
-    u128 sub_res2 = u128_add(mul_u64(a[3], b[1]), mul_u64(a[4], b[0]));
+    u128 sub_res1 = u128_add(mul_u64(left[2], right[1]), mul_u64(left[3], right[0]));
+    u128 sub_res2 = u128_add(mul_u64(left[3], right[1]), mul_u64(left[4], right[0]));
 
-    u128 res1 = u128_add(mul_u64(a[0], b[2]), mul_u64(a[1], b[1]));
-    u128 res2 = u128_add(mul_u64(a[0], b[3]), mul_u64(a[1], b[2]));
-    u128 res3 = u128_add(mul_u64(a[0], b[4]), mul_u64(a[1], b[3]));
-    u128 res4 = u128_add(mul_u64(a[2], b[2]), sub_res2);
+    u128 res1 = u128_add(mul_u64(left[0], right[2]), mul_u64(left[1], right[1]));
+    u128 res2 = u128_add(mul_u64(left[0], right[3]), mul_u64(left[1], right[2]));
+    u128 res3 = u128_add(mul_u64(left[0], right[4]), mul_u64(left[1], right[3]));
+    u128 res4 = u128_add(mul_u64(left[2], right[2]), sub_res2);
 
-    u128 add0 = mul_u64(a[0], b[0]);
-    u128 add1 = u128_add(mul_u64(a[0], b[1]), mul_u64(a[1], b[0]));
-    u128 add2 = u128_add(res1, mul_u64(a[2], b[0]));
+    u128 add0 = mul_u64(left[0], right[0]);
+    u128 add1 = u128_add(mul_u64(left[0], right[1]), mul_u64(left[1], right[0]));
+    u128 add2 = u128_add(res1, mul_u64(left[2], right[0]));
     u128 add3 = u128_add(res2, sub_res1);
     u128 add4 = u128_add(res3, res4);
 
     // reduce t5-t8 by multiplying by 19
-    add0 = u128_add(add0, mul_u64(a[1] * PRIME, b[4]));
-    add0 = u128_add(add0, mul_u64(a[2] * PRIME, b[3]));
-    add0 = u128_add(add0, mul_u64(a[3] * PRIME, b[2]));
-    add0 = u128_add(add0, mul_u64(a[4] * PRIME, b[1]));
+    add0 = u128_add(add0, mul_u64(left[1] * PRIME, right[4]));
+    add0 = u128_add(add0, mul_u64(left[2] * PRIME, right[3]));
+    add0 = u128_add(add0, mul_u64(left[3] * PRIME, right[2]));
+    add0 = u128_add(add0, mul_u64(left[4] * PRIME, right[1]));
 
-    add1 = u128_add(add1, mul_u64(a[2] * PRIME, b[4]));
-    add1 = u128_add(add1, mul_u64(a[3] * PRIME, b[3]));
-    add1 = u128_add(add1, mul_u64(a[4] * PRIME, b[2]));
+    add1 = u128_add(add1, mul_u64(left[2] * PRIME, right[4]));
+    add1 = u128_add(add1, mul_u64(left[3] * PRIME, right[3]));
+    add1 = u128_add(add1, mul_u64(left[4] * PRIME, right[2]));
 
-    add2 = u128_add(add2, mul_u64(a[3] * PRIME, b[4]));
-    add2 = u128_add(add2, mul_u64(a[4] * PRIME, b[3]));
+    add2 = u128_add(add2, mul_u64(left[3] * PRIME, right[4]));
+    add2 = u128_add(add2, mul_u64(left[4] * PRIME, right[3]));
 
-    add3 = u128_add(add3, mul_u64(a[4] * PRIME, b[4]));
+    add3 = u128_add(add3, mul_u64(left[4] * PRIME, right[4]));
 
     // Map terms to radix-51 limbs
     carry_next51(result, 0, add0, &add1);
@@ -60,9 +60,9 @@ void fe51_mul(const u64 *restrict a, u64 *restrict result, const u64 *restrict b
     reduce_fold51(result, carry);
 }
 
-void fe51_sq(u64 *out, const u64 *a) {
+void fe51_sq(u64 *out, const u64 *src) {
     u64      carry = 0; // Reserved for later
-    LimbRepr limbs = {a[0], a[1], a[2], a[3], a[4]};
+    LimbRepr limbs = {src[0], src[1], src[2], src[3], src[4]};
 
     u128 m0 = u128_add(mul_u64(limbs.t0, limbs.t0), mul_u64(limbs.t1, limbs.t4 * CROSS_P38));
     u128 m1 = u128_add(mul_u64(limbs.t0, limbs.t1 * CROSS_P), mul_u64(limbs.t2, limbs.t4 * CROSS_P38));
@@ -135,13 +135,12 @@ static inline void fe51_pow22501(u64 *restrict t_19, const u64 *restrict z_2, u6
 }
 
 void fe51_invert(u64 *restrict out, const u64 *restrict input) {
-    fe51 mul_result;
-
+    fe51 mul;
     fe51 term1;
     fe51 term2;
 
     fe51_pow22501(term1, input, term2);
-    fe51_pow2k(mul_result, term1, 5);
-    fe51_mul(mul_result, out, term2);
+    fe51_pow2k(mul, term1, 5);
+    fe51_mul(mul, out, term2);
 }
 // NOLINTEND(readability-identifier-length, readability-magic-numbers)

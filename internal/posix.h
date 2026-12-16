@@ -1,13 +1,6 @@
 #if !defined(CDISCORD_POSIX_H) && !defined(_WIN32)
 #define CDISCORD_POSIX_H
 
-#define SOCKOPT_TIMEOUT_RECV(sock_fd, secs, failed) do {\
-    struct timeval tval = {0}; \
-    tval.tv_sec = (secs); \
-    i64 res = (i64)setsockopt(sock_fd, SOL_SOCKET, SO_RCVTIMEO, &tval, sizeof(tval)); \
-    (failed) = (u8)(res >= 0); \
-} while (0)
-
 #include "constants.h"
 #include "types.h"
 
@@ -53,6 +46,16 @@ static inline i64 sock_recv(sock_type_t sock_fd, void *buf, u64 len, i32 flags) 
 
 static inline i64 sock_recvfrom(sock_type_t sock_fd, void *buf, u64 len, i32 flags, struct sockaddr *from, socklen_t *fromlen) {
     return (i64)recvfrom(sock_fd, buf, len, flags, from, fromlen);
+}
+
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+static inline u8 sockopt_timeout_recv(sock_type_t sock_fd, u64 secs) {
+    struct timeval tval;
+    tval.tv_sec  = (time_t)secs;
+    tval.tv_usec = 0;
+
+    i64 res = (i64)setsockopt(sock_fd, SOL_SOCKET, SO_RCVTIMEO, &tval, sizeof(tval));
+    return res >= 0;
 }
 
 #endif

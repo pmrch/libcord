@@ -1,4 +1,4 @@
-#include "crypt.h"
+#include "curve25519.h"
 #include "curve25519_donna.h"
 #include "platform.h"
 #include "utils.h"

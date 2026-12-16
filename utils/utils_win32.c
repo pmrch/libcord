@@ -4,7 +4,7 @@
 #include "platform.h"
 #include "utils.h"
 
-#include <bcrypt.h>
+#include <bcurve25519.h>
 #include <windows.h>
 #pragma comment(lib, "bcrypt.lib")
 

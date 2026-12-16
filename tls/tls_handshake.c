@@ -86,8 +86,13 @@ static TlsResult tls_recv_ccs_record(TlsHandshakeContext *restrict ctx, sock_typ
     buf_to_hex(ctx->io.received, (u64)bytes_received, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Server CCS: %s | 0x%02x", HEXBUF, ctx->io.received[bytes_received]);
 
-    ctx->progress.state    = TLS_HS_COMPLETE;
+    ctx->progress.state    = TLS_HS_WAIT_ENCRYPTED_EXTENSIONS;
     ctx->io.bytes_received = (u64)bytes_received;
+    return TLS_OK;
+}
+
+static TlsResult tls_extract_eext(TlsHandshakeContext *restrict ctx) {
+    ctx->progress.state = TLS_HS_COMPLETE;
     return TLS_OK;
 }
 
@@ -98,6 +103,7 @@ static TlsResult tls_handshake_step(TlsConnection *restrict conn) {
         case TLS_HS_PROCESS_SERVER_HELLO: return tls_process_server_hello(&conn->handshake);
         case TLS_HS_WAIT_CCS: return tls_recv_ccs(&conn->handshake, conn->socket);
         case TLS_HS_WAIT_CCS_RECORD: return tls_recv_ccs_record(&conn->handshake, conn->socket);
+        case TLS_HS_WAIT_ENCRYPTED_EXTENSIONS: return tls_extract_eext(&conn->handshake);
         default: LOG_ERROR("%s", "Not Implemented Yet"); return TLS_OK;
     }
 }

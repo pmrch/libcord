@@ -22,6 +22,12 @@
 #define MASK40 ((UINT64_C(1) << 40) - UINT64_C(1))
 #define MASK24 ((UINT64_C(1) << 24) - UINT64_C(1))
 
+// Bit shift amounts
+#define SHIFT44 44U
+#define SHIFT42 42U
+#define SHIFT24 24U
+
+// Huge number definitions
 #define ONE_BILLION 1000000000ULL
 #define ONE_MILLION 1000000ULL
 

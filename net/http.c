@@ -110,7 +110,6 @@ static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, 
     return (u16)(received[3] << ONE_BYTE | received[4]);
 }*/
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void connect_to_server(const char *hostname) {
     TlsConnection conn = {0};
     if (tls_connect(&conn, hostname, HTTPS_PORT) != TLS_OK) { return; }

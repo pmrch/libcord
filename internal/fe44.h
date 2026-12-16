@@ -1,38 +1,30 @@
 #ifndef CDISCORD_FE51_H
 #define CDISCORD_FE51_H
 
+#include "constants.h"
 #include "types.h"
 #include "utils.h"
 
 #define MOD_IDENTITY 20U
 
-#define SHIFT44 44U
-#define SHIFT42 42U
-#define SHIFT24 24U
+static inline void carry_last44(u64 *restrict result, u64 idx, u128 current, u64 *restrict out) {
+    result[idx] = u128_low(current) & MASK44;
+    *out        = u128_low(u128_shrn(current, SHIFT44));
+}
 
-#define CARRY_NEXT(result, index, current, next) do { \
-    (result)[(index)] = u128_low(current) & MASK44; \
-    (next) = u128_add((next), u128_shrn(current, 44)); \
-} while (0)
+static inline void carry_next44(u64 *restrict result, u64 idx, u128 current, u128 *restrict next) {
+    result[idx] = u128_low(current) & MASK44;
+    *next       = u128_add(*next, u128_shrn(current, SHIFT44));
+}
 
-#define CARRY_LAST(result, index, current, out) do { \
-    (result)[(index)] = u128_low(current) & MASK44; \
-    (out) = (u64)(u128_low(u128_shrn(current, 44))); \
-} while (0)
+static inline void reduce_fold44(u64 *restrict result, u64 carry) {
+    result[0] += MOD_IDENTITY * carry;
+    result[1] += result[0] >> SHIFT44;
+    result[0] &= MASK44;
 
-#define CARRY42(in, field, carry) do { \
-    (in) = ((field) + FIVE); \
-    (carry) = ((in) >> SHIFT44); \
-    (in) &= MASK44; \
-} while (0)
-
-#define REDUCE_FOLD44(result, carry) do { \
-    (result)[0] += MOD_IDENTITY * (carry); \
-    (result)[1] += (result)[0] >> SHIFT44; \
-    (result)[0] &= MASK44; \
-    (result)[2] += (result)[1] >> SHIFT44; \
-    (result)[1] &= MASK44; \
-} while (0)
+    result[2] += result[1] >> SHIFT44;
+    result[1] &= MASK44;
+}
 
 static inline void fe44_add(u64 *restrict base, const u64 *restrict to_add) {
     base[0] = base[0] + to_add[0];
@@ -53,11 +45,11 @@ static inline void fe44_mul(u64 *restrict base, const u64 *restrict to_mul) {
     add1 = u128_add(add1, mul_u64(base[2] * MOD_IDENTITY, to_mul[2]));
 
     // Map terms to radix-44 limbs
-    CARRY_NEXT(base, 0, add0, add1);
-    CARRY_NEXT(base, 1, add1, add2);
-    CARRY_LAST(base, 2, add2, carry);
+    carry_next44(base, 0, add0, &add1);
+    carry_next44(base, 1, add1, &add2);
+    carry_last44(base, 2, add2, &carry);
 
-    REDUCE_FOLD44(base, carry);
+    reduce_fold44(base, carry);
 }
 
 static inline void fe44_carry_propagate(u64 *restrict field) {
