@@ -17,6 +17,8 @@ typedef int8_t  i8;
 typedef u64 fe51[LIMBS];
 
 typedef const u8 *ro_bytes;
+
+typedef u8 *restrict rw_bytes_r;
 typedef const u8 *restrict ro_bytes_r;
 typedef const char *restrict const str_ref;
 

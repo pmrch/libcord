@@ -136,7 +136,7 @@ int main(int argc, char **argv) {
         for (int m = 0; m < FEED_MODE_COUNT; m++) {
             u8 got[16];
             mac_ours(key, msg, len, (enum feed_mode)m, got);
-            if (memcmp(got, want, 16) != 0) {
+            if (sodium_memcmp(want, got, sizeof(want)) == -1) {
                 report_failure(seed, iter, data_kind, (enum feed_mode)m, key, msg, len, got, want);
                 free(msg);
                 return 1;

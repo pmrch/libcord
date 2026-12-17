@@ -1,13 +1,20 @@
 name: ci
 
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: []
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   run-tests-linux:
     runs-on: ubuntu-latest
     container: alpine:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: apk add --no-cache clang lld llvm make bear binutils git build-base libsodium libsodium-static libsodium-dev
@@ -26,7 +33,7 @@ jobs:
   run-tests-msvc:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -38,17 +45,20 @@ jobs:
         with:
           arch: x64
 
-      - name: Check vcpkg and clang-cl
+      - name: Configure vcpkg environment
         shell: pwsh
         run: |
-          Write-Host "VCPKG_INSTALLATION_ROOT: $env:VCPKG_INSTALLATION_ROOT"
+          $root = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          $installRoot = Join-Path $root "installed"
+          $binCache = Join-Path $root "bincache"
+
+          "VCPKG_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VCPKG_INSTALL_ROOT=$installRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VCPKG_BINARY_SOURCES=clear;files,$binCache,readwrite" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          Write-Host "VCPKG_ROOT: $root"
           Get-Command vcpkg -ErrorAction SilentlyContinue
           Get-Command clang-cl -ErrorAction SilentlyContinue
-      
-      - name: Set VCPKG_ROOT
-        shell: pwsh
-        run: |
-          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       
       - name: Cache vcpkg libsodium (shared & static)
         uses: actions/cache@v5
@@ -57,15 +67,17 @@ jobs:
             C:\vcpkg\installed\x64-windows
             C:\vcpkg\installed\x64-windows-static
             C:\vcpkg\downloads
-          key: vcpkg-${{ runner.os }}-x64-shared-static-${{ hashFiles('vcpkg.json') }}
+            C:\vcpkg\bincache
+          key: vcpkg-bincache-${{ runner.os }}-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
           restore-keys: |
-            vcpkg-${{ runner.os }}-x64-shared-static-
-      - name: Install libsodium via vcpkg
+            vcpkg-bincache-${{ runner.os }}-x64-
+
+      - name: Install libsodium via vcpkg binary cache
         shell: pwsh
         run: |
+          $env:VCPKG_BINARY_SOURCES = "clear;files,C:\vcpkg-bincache,readwrite"
           & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows --x-install-root "$env:VCPKG_ROOT\installed"
           & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static --x-install-root "$env:VCPKG_ROOT\installed"
-
 
       - name: Build with build.py
         run: python build.py test --arch=AVX2 --log-level=1

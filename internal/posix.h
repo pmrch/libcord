@@ -1,5 +1,11 @@
-#if !defined(CDISCORD_POSIX_H) && !defined(_WIN32)
+#ifndef CDISCORD_POSIX_H
 #define CDISCORD_POSIX_H
+
+#ifdef _WIN32
+#include "notempty.h"
+static inline int not_empty(void) { return 0; }
+
+#else
 
 #include "constants.h"
 #include "types.h"
@@ -24,6 +30,9 @@ typedef struct {
 
 typedef const u8 *packet_t;
 typedef u8       *answer_t;
+
+static inline void        secure_wipe(void *ptr, size_t len) { explicit_bzero(ptr, len); }
+static inline const char *get_error_string(int errnum) { return strerror(errnum); }
 
 static inline double get_clk_ns(tspec *start, tspec *end) {
     return ((double)(end->tv_sec - start->tv_sec) * ONE_BILLION) + (double)(end->tv_nsec - start->tv_nsec);
@@ -56,8 +65,5 @@ static inline u8 sockopt_timeout_recv(sock_type_t sock_fd, u64 secs) {
     return res >= 0;
 }
 
-#else
-#include "notempty.h"
-static inline int not_empty(void) { return 0; }
-
+#endif
 #endif

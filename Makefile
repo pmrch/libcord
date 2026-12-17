@@ -27,7 +27,7 @@ build/%.o: %.c
 
 build/asm/%.s: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(INCLUDE) $< -S -masm=intel -fno-asynchronous-unwind-tables -o $@
+	$(CC) $(CFLAGS) $(INCLUDE) $< -S -masm=intel -fno-asynchronous-unwind-tables -o $@ | grep -A30 poly1305_tags_equal
 
 build_dyn/%.o: %.c
 	@mkdir -p $(dir $@)

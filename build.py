@@ -84,7 +84,7 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
     if WIN:
         base = [
             "/nologo",
-            "/std:c17",
+            "/clang:-std=c23",
             "/W4",
             f"/arch:{arch}",
             "-D_CRT_SECURE_NO_WARNINGS",

@@ -1,12 +1,13 @@
+#ifndef CDISCORD_WIN32_H
+#define CDISCORD_WIN32_H
+
+#ifndef _WIN32
+#include "notempty.h"
+__attribute__((unused)) static inline int not_empty(void) { return 0; };
+#else
+
 #include "log.h"
 #include "types.h"
-
-#ifndef _MSC_VER
-__attribute__((unused)) static u64 not_empty_win32(void);
-#endif
-
-#if !defined(CDISCORD_WIN32_H) && defined(_WIN32)
-#define CDISCORD_WIN32_H
 
 #define ALIGN(n) __declspec(align(n))
 
@@ -37,6 +38,12 @@ typedef char       *timeout_t;
 #include <WinSock2.h>
 
 #define RSOCK_TYPE SOCK_DGRAM
+
+static inline const char *get_error_string(int errnum) {
+    static char buf[BITS64 * 2];
+    (void)strerror_s(buf, sizeof(buf), errnum);
+    return buf;
+}
 
 static inline u8 sockopt_timeout_recv(sock_type_t sock_fd, u64 secs) {
     DWORD timeout_ms = (DWORD)(secs * 1000);
@@ -80,4 +87,7 @@ static inline int init_sock(void) {
     return 0;
 }
 
+static inline void secure_wipe(void *ptr, size_t len) { SecureZeroMemory(ptr, len); }
+
+#endif
 #endif

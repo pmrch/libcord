@@ -69,6 +69,6 @@ void chacha20_block(ChaCha20State *restrict state);
 // Wipes clean all present secrets and sensitive keys
 void chacha20_destroy(ChaCha20State *restrict state);
 
-i8 chacha20_encrypt(ChaCha20State *restrict state, str_ref TEXT, u64 len, u8 *restrict out);
+i8 chacha20_encrypt(ChaCha20State *restrict state, const u8 *restrict plaintext, u64 len, u8 *restrict out);
 
 #endif

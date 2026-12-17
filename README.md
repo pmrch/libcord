@@ -1,5 +1,5 @@
 # libcord
-A zero-dependency, zero-heap Discord library written in pure C.
+A zero-dependency, minimal heap allocation Discord library written in pure C.
 
 ## Current Status
 - [x] X25519 (Radix-51, register-optimized, differential fuzzed against curve25519-donna)

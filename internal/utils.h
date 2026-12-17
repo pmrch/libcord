@@ -107,6 +107,10 @@ static inline void store_le64(u64 value, u8 *restrict out) {
     for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
 }
 
+static inline void store_be64(u64 value, u8 *restrict out) {
+    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * (ONE_BYTE - i - 1))) & MASK_BYTE; }
+}
+
 // Bytes here is 4 bytes, the size of a 32-bit unsigned integer
 static inline u32 load_le32(const u8 *restrict bytes) {
     return (u32)bytes[0] | ((u32)bytes[1] << ONE_BYTE) | ((u32)bytes[2] << TWO_BYTE) | ((u32)bytes[3] << THREE_BYTE);
@@ -139,11 +143,6 @@ static inline void u16_append(u16 num, u8 *restrict buffer, u16 *restrict offset
     buffer[local_off++] = num & MASK_BYTE;
 
     *offset = local_off;
-}
-
-static inline void secure_wipe(void *ptr, size_t len) {
-    volatile u8 *vptr = (volatile u8 *)ptr;
-    while (len-- > 0) { *vptr++ = 0; }
 }
 
 #endif
