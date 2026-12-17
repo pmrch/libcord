@@ -48,8 +48,8 @@ jobs:
       - name: Install libsodium via vcpkg
         shell: pwsh
         run: |
-          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows
-          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows-static
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows --x-install-root "$env:VCPKG_ROOT\installed"
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static --x-install-root "$env:VCPKG_ROOT\installed"
 
       - name: Build with build.py
         run: python build.py
