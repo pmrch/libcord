@@ -371,7 +371,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("target", nargs="?", default="static", choices=TARGETS)
     parser.add_argument("--debug", action="store_true")
-    parser.add_argument("--arch", default="AVX512", help="Windows only")
+    parser.add_argument("--arch", default="AVX2", help="Windows only")
     parser.add_argument("--log-level", type=int)
     return parser.parse_args()
 
