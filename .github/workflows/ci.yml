@@ -25,6 +25,8 @@ jobs:
           make clean
   run-tests-msvc:
     runs-on: windows-latest
+    env:
+      VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
     steps:
       - uses: actions/checkout@v4
       
@@ -44,6 +46,22 @@ jobs:
           Write-Host "VCPKG_INSTALLATION_ROOT: $env:VCPKG_INSTALLATION_ROOT"
           Get-Command vcpkg -ErrorAction SilentlyContinue
           Get-Command clang-cl -ErrorAction SilentlyContinue
+      
+      - name: Set VCPKG_ROOT
+        shell: pwsh
+        run: |
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      
+      - name: Cache vcpkg libsodium (shared & static)
+        uses: actions/cache@v5
+        with:
+          path: |
+            ${{ env.VCPKG_ROOT }}\installed\x64-windows
+            ${{ env.VCPKG_ROOT }}\installed\x64-windows-static
+            ${{ env.VCPKG_ROOT }}\downloads
+          key: vcpkg-${{ runner.os }}-x64-shared-static-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-x64-shared-static-
 
       - name: Install libsodium via vcpkg
         shell: pwsh
