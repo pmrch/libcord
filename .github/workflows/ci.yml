@@ -3,7 +3,7 @@ name: ci
 on: [push, pull_request]
 
 jobs:
-  build-and-test:
+  run-tests-linux:
     runs-on: ubuntu-latest
     container: alpine:latest
     steps:
@@ -23,3 +23,33 @@ jobs:
           echo "=== Clean build ==="
           make test_on_ci -j$(nproc)
           make clean
+  run-tests-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      
+      - name: Set up MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Check vcpkg and clang-cl
+        shell: pwsh
+        run: |
+          Write-Host "VCPKG_INSTALLATION_ROOT: $env:VCPKG_INSTALLATION_ROOT"
+          Get-Command vcpkg -ErrorAction SilentlyContinue
+          Get-Command clang-cl -ErrorAction SilentlyContinue
+
+      - name: Install libsodium via vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows
+          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows-static
+
+      - name: Build with build.py
+        run: python build.py
