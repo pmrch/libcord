@@ -68,4 +68,4 @@ jobs:
 
 
       - name: Build with build.py
-        run: python build.py
+        run: python build.py test --arch=AVX2 --log-level=1
