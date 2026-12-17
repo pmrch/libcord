@@ -9,6 +9,7 @@
 #include "log.h"
 #include "types.h"
 
+#include <inttypes.h>
 #include <string.h>
 
 static const char HEX_TABLE[BITS16]       = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
@@ -63,7 +64,7 @@ static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict
     if (hex_cap == 0) { return; }
     memset(hex, 0, hex_cap);
 
-    if (iter_count < buflen) { LOG_WARN("Hex buffer will truncate: %lu -> %lu", buflen, required_cap); }
+    if (iter_count < buflen) { LOG_WARN("Hex buffer will truncate: %" PRIu64 " -> %" PRIu64, buflen, required_cap); }
     const char *const HEX_TABLE_LOCAL = is_lowercase ? HEX_TABLE : HEX_TABLE_UPPER;
 
     for (u64 i = 0; i < iter_count; i++) {

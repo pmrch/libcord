@@ -3,18 +3,16 @@
 #include "log.h"
 #include "platform.h"
 #include "utils.h"
+#include <stdio.h>
 
-#include <fcntl.h>
-#include <unistd.h>
-
-#define ADDR "example.com"
+#define ADDR "pdev2k.uk"
 
 static char HEXBUF[512] = {0};
 
 int main(void) {
     init_sock_frame();
 
-    // connect_to_server(ADDR);
+    connect_to_server(ADDR);
     destroy_sock_frame();
 
     uint8_t key[32]   = {0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f,
@@ -22,16 +20,16 @@ int main(void) {
     uint8_t nonce[12] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
     uint8_t poly_key[32];
 
-    i32 ffd = open("out.bin", O_WRONLY | O_CLOEXEC | O_CREAT, 0644);
-    if (ffd == -1) { return -1; }
+    FILE *fil = fopen("out.bin", "wb");
+    if (fil == NULL) { return -1; }
 
     poly1305_keygen(key, poly_key, nonce);
     buf_to_hex(poly_key, sizeof(poly_key), HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Got key: %s", HEXBUF);
 
-    i64 res = write(ffd, poly_key, sizeof(poly_key));
-    if (res < 0) { return -1; }
+    u64 res = fwrite(poly_key, sizeof(poly_key[0]), sizeof(poly_key), fil);
+    if (res == 0) { return -1; }
 
-    close(ffd);
-    return 0;
+    i32 ret = fflush(fil) + fclose(fil);
+    return ret;
 }

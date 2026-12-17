@@ -41,8 +41,8 @@ typedef __uint128_t u128;
 
 #ifdef _WIN32
 #pragma comment(lib, "ws2_32.lib")
+#include <WS2tcpip.h>
 #include <WinSock2.h>
-#include <ws2tcpip.h>
 
 typedef SOCKET sock_type_t;
 

@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
+from typing import Optional
 from pathlib import Path
+
 import shutil
 import subprocess
 import sys
 import tempfile
+import os
 
 ROOT = Path(__file__).resolve().parent
 WIN = sys.platform == "win32"
@@ -34,7 +37,6 @@ TARGETS = [
     "clean-donna",
 ]
 
-
 @dataclass(frozen=True)
 class Toolchain:
     cc: str
@@ -56,12 +58,28 @@ class Toolchain:
     link_test_dyn_cmd: str | None = None
 
 
+def vcpkg_paths(triplet: str = "x64-windows-static") -> tuple[Path | None, Path | None]:
+    # Check manifest-mode folder first, then VCPKG_ROOT
+    candidates: list[Optional[Path]] = [
+        ROOT / "vcpkg_installed" / triplet,
+        Path(os.environ["VCPKG_ROOT"]) / "installed" / triplet if os.environ.get("VCPKG_ROOT") else None,
+        Path("C:/vcpkg/installed") / triplet,
+    ]
+    for base in candidates:
+        if base and (base / "include" / "sodium.h").exists():
+            return base / "include", base / "lib"
+    return None, None
+
 def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
     debug = mode == "debug"
     inc: list[str] = ["-Iinclude", f"-I{INTERNAL_DIR}"]
     defs: list[str] = ["-D_POSIX_C_SOURCE=200809L", f"-DLOG_LEVEL={log_level}"]
     strict: list[str] = ["-Weverything", "-Wno-unsafe-buffer-usage", "-Wno-declaration-after-statement", "-Wno-padded",]
     clang_cl: list[str] = [f"/clang:{x}" for x in strict]
+    
+    (vcpkg_inc, vcpkg_lib) = vcpkg_paths()
+    vcpkg_include_flag = [f"-I{vcpkg_inc}"] if vcpkg_inc else []
+    libpath = f' "/LIBPATH:{vcpkg_lib}"' if vcpkg_lib else ""
 
     if WIN:
         base = [
@@ -74,10 +92,11 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
             *defs,
         ]
         opt = (
-            ["/Od", "/Z7"]
+            ["/Od", "/Z7", "/MTd"]
             if debug
             else [
                 "/O2",
+                "/MT",
                 "/clang:-O3",
                 "/clang:-fomit-frame-pointer",
                 "/clang:-fno-math-errno",
@@ -86,7 +105,7 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
             ]
         )
         lto = [] if debug else ["-flto"]
-        link = "lld-link /nologo /SUBSYSTEM:CONSOLE" + (" /DEBUG" if debug else "")
+        link = "lld-link /nologo /SUBSYSTEM:CONSOLE" + (" /DEBUG" if debug else "") + libpath if libpath else ""
 
         return Toolchain(
             cc="clang-cl",
@@ -96,7 +115,7 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
             deps="msvc",
             cflags=base + opt + lto + clang_cl,
             asmflags=base + opt,
-            test_cflags=base + opt + lto + ["-Ideps/donna", "/wd4996"],
+            test_cflags=base + opt + lto + ["/Ideps/donna", "/wd4996", f"/I{vcpkg_inc}" if vcpkg_lib else "", *vcpkg_include_flag],
             donna_cflags=base + opt + lto + ["/w"],
             compile_cmd="$cc $flags /showIncludes /c $in /Fo$out",
             assemble_cmd="$cc $flags /showIncludes /c $in /FA /Fa$out /Fo$out.obj",
@@ -111,6 +130,7 @@ def build_toolchain(mode: str, arch: str, log_level: int) -> Toolchain:
         if debug
         else ["-O3", "-march=native", "-fstack-usage"]
     )
+    
     san = [ASAN_FLAGS] if debug else []
     test_base = ["-std=c99", "-O2", "-g", "-D_POSIX_C_SOURCE=200809L", *inc, "-Ideps/donna", *san]
     san_s = " ".join(san)
@@ -235,6 +255,7 @@ class NinjaBuilder:
             self.build(self.artifact_path("asm", s, self.tc.asm_ext), "asm", s)
             for s in sources
         ]
+        
         main_obj = self.compile_obj("tests/main.c")
         exe_target = self.build(f"bin/cdiscord{EXE}", "link", main_obj, lib_target)
 
@@ -243,8 +264,8 @@ class NinjaBuilder:
             "bin": [exe_target],
             "asm": asm_targets,
         }
+        
         test_links: dict[str, tuple[str, str]] = {"static": ("link_test", lib_target)}
-
         if not WIN and self.tc.shared_cmd and self.tc.link_dyn_cmd and self.tc.link_test_dyn_cmd:
             so_target = self.build(
                 "lib/libcord.so",
@@ -264,7 +285,7 @@ class NinjaBuilder:
             built_tests: list[str] = []
             for name in test_names:
                 extra = [donna_obj] if name == "test_fe" else []
-                libs = "-lsodium" if name == "test_chacha20_diff" else None
+                libs = ("libsodium.lib" if WIN else "-lsodium") if name in {"test_chacha20_diff", "test_poly1305"} else None
                 out_exe = f"build/{self.mode}/tests/{kind}/{name}{EXE}"
                 built_tests.append(
                     self.build(out_exe, link_rule, test_objs[name], *extra, library, libs=libs)

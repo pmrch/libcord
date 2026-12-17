@@ -3,7 +3,7 @@ CC = clang
 DEBUG_FLAGS = -g -O1 -fsanitize=address,leak,undefined -fno-omit-frame-pointer
 STRICT_FLAGS = -Weverything -Wall -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-padded
 RFLAGS = -Rpass=regalloc -Rpass-missed=regalloc -Rpass-analysis=regalloc
-OPT = -O3 -march=native -flto
+OPT = -O3 -march=native -flto -mllvm -inline-threshold=1000 -fno-math-errno -fomit-frame-pointer
 
 #CFLAGS = -std=c99 $(DEBUG_FLAGS) -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc
 #CFLAGS = -g -O3 -fsanitize=address,leak,undefined -fno-omit-frame-pointer -march=native -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=1 -xc

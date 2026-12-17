@@ -29,3 +29,7 @@ deps/**.o
 # Exclude test executables
 tests/test_*
 !tests/test_*.c
+
+*.txt
+*.bin
+*.ninja

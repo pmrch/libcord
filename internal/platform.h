@@ -13,7 +13,6 @@ void   start_timer(Timer *timer);
 void   end_timer(Timer *timer);
 double get_timer_ns(Timer *timer);
 
-// NOLINTBEGIN
 static inline const char *get_error_string(int errnum) {
 #ifdef _MSC_VER
     static char buf[BITS64 * 2];
@@ -23,6 +22,5 @@ static inline const char *get_error_string(int errnum) {
     return strerror(errnum);
 #endif
 }
-// NOLINTEND
 
 #endif

@@ -3,17 +3,17 @@
 #include "poly1305.h"
 #include "types.h"
 
-#define MULTIPLEOF 16U
+/*#define MULTIPLEOF 16U
 #define KEY_LEN 32U
 #define TEXT_MAX (1ULL << 38)
 
 #define N_MIN 12U
-#define N_MAX 12U
+#define N_MAX 12U*/
 
-static inline void pad_to16(u8 *restrict buf, u64 len) {
+/*static inline void pad_to16(u8 *restrict buf, u64 len) {
     if (len % MULTIPLEOF == 0) { return; }
-    
-}
+
+}*/
 
 void poly1305_keygen(const u8 *restrict key, u8 *restrict out, const u8 *restrict nonce) {
     ChaCha20State state;

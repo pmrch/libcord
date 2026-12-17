@@ -51,7 +51,7 @@ static TlsResult tls_process_server_hello(TlsHandshakeContext *restrict ctx) {
     u16 server_cipher_suite;
 
     derive_server_shared_secret(&ctx->key_exchange, &ctx->io);
-    LOG_INFO("Processing hash for ServerHello, writing %lu bytes", ctx->io.bytes_received - FIVE);
+    LOG_INFO("Processing hash for ServerHello, writing %" PRIu64 " bytes", ctx->io.bytes_received - FIVE);
     sha256_update(&ctx->transcript, ctx->io.received + FIVE, ctx->io.bytes_received - FIVE);
 
     server_cipher_suite = get_cipher(ctx->io.received, ctx->io.bytes_received);

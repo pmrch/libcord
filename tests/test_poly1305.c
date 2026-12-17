@@ -32,8 +32,6 @@ enum feed_mode {
 static const char *const FEED_NAMES[FEED_MODE_COUNT] = {"oneshot", "bytewise", "random-chunks"};
 
 static void mac_ours(const u8 key[32], const u8 *msg, size_t len, enum feed_mode mode, u8 tag[16]) {
-    char buf[96] = {0};
-
     Poly1305State state;
     poly1305_init(&state, key);
 

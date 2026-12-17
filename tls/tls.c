@@ -159,7 +159,7 @@ static TlsResult recv_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_
         }
 
         if (sock_recv_fail(current_recvd)) {
-            LOG_ERROR("Failed to receive next %lu bytes from socket, status: %li", bytes_to_read, current_recvd);
+            LOG_ERROR("Failed to receive next %" PRIu64 " bytes from socket, status: %" PRId64, bytes_to_read, current_recvd);
             recv_retries++;
             continue;
         }
@@ -168,7 +168,7 @@ static TlsResult recv_exact(sock_type_t sock_fd, u8 *restrict buf, u64 bytes_to_
         bytes_to_read -= (u64)current_recvd;
         *bytes_read += (u64)current_recvd;
 
-        LOG_DEBUG("Received: %lu/%lu bytes", *bytes_read, init_required);
+        LOG_DEBUG("Received: %" PRIu64 "/%" PRIu64 " bytes", *bytes_read, init_required);
         recv_retries = 0;
     }
 
@@ -189,7 +189,7 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
 
     res = recv_exact(sock_fd, buf, FIVE, &recvd, bufsize); // Receive just the header 5 bytes
     if (res != TLS_OK) {
-        LOG_ERROR("Failed to receive %u bytes from socket, status: %u", FIVE, res);
+        LOG_ERROR("Failed to receive %u bytes from socket, status: %d", FIVE, (i32)res);
         return -1;
     }
 
@@ -197,13 +197,13 @@ i64 tls_record_recv(sock_type_t sock_fd, u8 *restrict buf, u64 bufsize) {
     offset_total += (u16)(recvd);
 
     if ((size + FIVE) > bufsize) {
-        LOG_ERROR("Buffer of size %lu would overflow from %lu bytes!", bufsize, size + FIVE);
+        LOG_ERROR("Buffer of size %" PRIu64 " would overflow from %" PRIu64 " bytes!", bufsize, size + FIVE);
         return -1;
     }
 
     res = recv_exact(sock_fd, buf + FIVE, size, &recvd, bufsize);
     if (res != TLS_OK) {
-        LOG_ERROR("Failed to receive %lu bytes from socket", size);
+        LOG_ERROR("Failed to receive %" PRIu64 " bytes from socket", size);
         return -1;
     }
 

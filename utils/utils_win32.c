@@ -17,7 +17,6 @@ i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer) {
         return -1;
     }
 
-    LOG_DEBUG("Successfully generated crptographically safe %" PRIu64 "random bytes", num_bytes);
     return 0;
 }
 

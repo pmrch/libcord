@@ -28,8 +28,6 @@
 #undef stderr
 #endif
 
-static inline void do_nothing(void) {}
-
 // clang-format off
 static const char *get_level(i32 level) {
     switch (level) {

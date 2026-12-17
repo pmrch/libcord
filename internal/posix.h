@@ -12,7 +12,6 @@
 
 #define ALIGN(n) __attribute__((aligned(n)))
 #define PACKED __attribute__((packed))
-#define PRINTF_LIKE(idx, p) __attribute__((format(printf, idx, p)))
 
 #define GET_ERROR_CODE (errno)
 #define THREAD_LOCAL __thread
