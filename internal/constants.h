@@ -2,8 +2,7 @@
 #define CONSTANTS_H
 
 // X25519 curve constants
-#define A 486662
-#define A24 ((A - 2) / 4)
+#define X25519_A24 121665ULL
 #define PRIME 19ULL
 
 #define X25519_KEYSIYZE 32U

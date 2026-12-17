@@ -117,7 +117,7 @@ void curve25519(u8 *restrict scalar_bytes, const u8 *restrict u_coord, u64 *rest
     fe51_frombytes(scalar_bytes, k_int);
     decode_u_coordinate(x_1, u_coord);
 
-    fe51 a24 = {A24, 0, 0, 0, 0};
+    fe51 a24 = {X25519_A24, 0, 0, 0, 0};
     fe51 x_2 = {1, 0, 0, 0, 0};
     fe51 z_2 = {0, 0, 0, 0, 0};
     fe51 z_3 = {1, 0, 0, 0, 0};
