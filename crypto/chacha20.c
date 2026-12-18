@@ -73,6 +73,7 @@ void chacha20_block(ChaCha20State *restrict state) {
     u32 state_local[CHACHA_WORDS];
     memcpy(state_local, ctx->keystream, sizeof(ctx->keystream));
 
+    // Serialization step
     for (u8 i = 0; i < CHACHA_FULL_ROUNDS; i++) { chacha20_inner_round(state_local); }
     for (u8 i = 0; i < CHACHA_WORDS; i++) { state_local[i] += ctx->keystream[i]; }
 
@@ -127,21 +128,3 @@ i8 chacha20_encrypt(ChaCha20State *restrict state, const u8 *restrict plaintext,
 
     return 0;
 }
-
-/*i8 chacha20_encrypt(ChaCha20State *restrict state, str_ref TEXT, u64 len, u8 *restrict out) {
-    ChaCha20StateInternal *ctx = (ChaCha20StateInternal *)state;
-
-    for (u64 i = 0; i < len; i++) {
-        if (ctx->used == CHACHA_BLOCK_BYTES) {
-            if (ctx->exhausted) { return -1; }
-            chacha20_block((ChaCha20State *)ctx);
-
-            if (++ctx->keystream[COUNTER_INDEX] == 0) { ctx->exhausted = 1; } // counter wrapped: keystream would repeat
-            ctx->used = 0;
-        }
-
-        out[i] = (u8)TEXT[i] ^ ctx->block[ctx->used++];
-    }
-
-    return 0;
-}*/

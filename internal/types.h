@@ -27,6 +27,11 @@ typedef struct sockaddr_in6 saddr_in6;
 typedef struct sockaddr     saddr;
 
 typedef struct {
+    void *ptr;
+    u64   size;
+} Wipeable;
+
+typedef struct {
     u64 low_bits;
     u64 high_bits;
 } pseudo_u128;

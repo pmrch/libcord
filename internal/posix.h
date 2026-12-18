@@ -12,6 +12,7 @@ static inline int not_empty(void) { return 0; }
 
 #include <errno.h>
 #include <netinet/in.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>

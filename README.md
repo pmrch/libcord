@@ -9,7 +9,7 @@ A zero-dependency, minimal heap allocation Discord library written in pure C.
 - [x] HKDF-HMAC-SHA256
 - [x] ChaCha20 (differential fuzzed against libsodium)
 - [x] Poly1305
-- [ ] ChaCha20-Poly1305 AEAD
+- [x] ChaCha20-Poly1305 AEAD
 - [ ] HTTP Parsing
 - [ ] WebSocket (WSS)
 - [ ] Discord Gateway

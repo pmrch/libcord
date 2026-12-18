@@ -2,8 +2,6 @@
 #define CDISCORD_WIN32_H
 
 #ifndef _WIN32
-#include "notempty.h"
-__attribute__((unused)) static inline int not_empty(void) { return 0; };
 #else
 
 #include "log.h"

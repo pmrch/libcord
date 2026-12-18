@@ -1,7 +1,6 @@
 #include "poly1305.h"
 #include "constants.h"
 #include "fe44.h"
-#include "log.h"
 #include "types.h"
 #include "utils.h"
 
@@ -96,10 +95,6 @@ void poly1305_finish(Poly1305State *restrict state_pub, u8 *restrict tag) {
 
 void poly1305_update(Poly1305State *restrict state_pub, const u8 *restrict msg, u64 msglen) {
     Poly1305StateInternal *state = (Poly1305StateInternal *)state_pub;
-
-    char hexbuf[512] = {0};
-    buf_to_hex(msg, msglen, hexbuf, sizeof(hexbuf), LOWERCASE);
-    LOG_DEBUG("Update got msg (with len %" PRIu64 "): %s", msglen, hexbuf);
 
     if (state->buf_len > 0) {
         u64 need = _16BYTES - state->buf_len;
