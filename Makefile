@@ -39,7 +39,7 @@ asm: $(OBJ_ASM)
 
 lib_static: $(OBJ)
 	@mkdir -p lib
-	ar rcs lib/libcord.a $(OBJ)
+	llvm-ar rcs lib/libcord.a $(OBJ)
 
 lib_dyn: $(OBJ_DYN)
 	@mkdir -p lib

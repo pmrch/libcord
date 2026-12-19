@@ -7,8 +7,6 @@
 
 #include <string.h>
 
-#define _16PAD 16U
-
 struct ALIGN(AEAD_STATE_ALIGNMENT) AEAD_State {
     u8   key[KEY_LEN];
     u8   iv[NONCE_LEN];
@@ -16,23 +14,13 @@ struct ALIGN(AEAD_STATE_ALIGNMENT) AEAD_State {
     Algo algorithm;
 };
 
-static char HEXBUF[1 << EIGHT];
-
-static inline u64 pad16(u64 len, u8 *restrict out) {
-    if (len % _16PAD == 0) { return 0; }
-
-    u64 pad_len = _16PAD - (len % _16PAD);
-    memset(out, 0, pad_len);
-    return pad_len;
-}
-
 static inline void derive_nonce(const u8 *restrict static_iv, u64 counter, u8 *restrict nonce_out) {
     u8 counter_bytes[NONCE_LEN] = {0};
     store_be64(counter, counter_bytes + 4);
     for (u8 i = 0; i < NONCE_LEN; i++) { nonce_out[i] = static_iv[i] ^ counter_bytes[i]; }
 }
 
-static inline i8 compute_tag(const AEAD_State *restrict ctx, SealIn *restrict input, SealOut *restrict out, const u8 *restrict nonce) {
+static i8 compute_tag(const u8 *restrict key, SealIn *restrict input, SealOut *restrict out, const u8 *restrict nonce) {
     Poly1305State poly1305_state;
 
     u64 scratch_len;
@@ -45,7 +33,7 @@ static inline i8 compute_tag(const AEAD_State *restrict ctx, SealIn *restrict in
     u8 *restrict tag         = out->tag;
 
     // Generate the one-time Poly1305 key and init state
-    poly1305_keygen(ctx->key, poly_key, nonce);
+    poly1305_keygen(key, poly_key, nonce);
 
     // Compute the tag
     poly1305_init(&poly1305_state, poly_key);
@@ -83,68 +71,25 @@ void aead_init(AEAD_State *restrict ctx, const u8 *restrict key, Algo algo, cons
 }
 
 i8 aead_seal(AEAD_State *restrict ctx, SealIn *restrict input, SealOut *restrict out) {
-    ChaCha20State chacha20_state;
-
-    i8 encrypt_result;
-    u8 nonce[NONCE_LEN];
+    i8 seal_result;
 
     // Extract the buffers
     const u8 *restrict plaintext = input->plaintext;
     u8 *restrict ciphertext      = out->ciphertext;
 
     // Self-explanatory
-    derive_nonce(ctx->iv, ctx->send_counter, nonce);
+    derive_nonce(ctx->iv, ctx->send_counter, out->nonce);
     ctx->send_counter++;
 
     // Encrypt the plaintext
-    chacha20_init(&chacha20_state, ctx->key, (u32)ctx->send_counter, nonce);
-    encrypt_result = chacha20_encrypt(&chacha20_state, plaintext, input->plaintext_len, ciphertext);
-    chacha20_destroy(&chacha20_state);
-
-    if (encrypt_result < 0) {
-        LOG_ERROR("ChaCha20 encryption failed within AEAD sealing. Error code: %d", encrypt_result);
-        secure_wipe(ciphertext, input->plaintext_len);
-        return encrypt_result;
+    switch (ctx->algorithm) {
+        case CHACHA20_POLY1305_SHA256:
+            seal_result = chacha20_poly1305_seal(ctx->key, (u32)ctx->send_counter, out->nonce, ciphertext, plaintext, input->plaintext_len);
+            break;
+        case AES_128_GCM_SHA256:
+        case AES_256_GCM_SHA384:
+        default: break;
     }
 
-    memcpy(out->nonce, nonce, sizeof(nonce));
-    return compute_tag(ctx, input, out, nonce);
-}
-
-i8 aead_open(AEAD_State *restrict ctx, SealIn *restrict input, OpenOut *restrict out, const u8 *restrict nonce) {
-    ChaCha20State chacha20_state;
-
-    i8 encrypt_result;
-    u8 computed_tag[1 << 4];
-
-    SealOut sout = {.ciphertext = out->ciphertext, .tag = computed_tag};
-    compute_tag(ctx, input, &sout, nonce);
-
-    if (poly1305_tags_equal(out->tag, computed_tag, sizeof(computed_tag)) == 0) {
-        LOG_ERROR("%s", "TAGS DIDN'T MATCH!");
-        secure_wipe(out->ciphertext, input->plaintext_len);
-        secure_wipe(computed_tag, sizeof(computed_tag));
-        return -1;
-    }
-
-    // Encrypt the plaintext
-    chacha20_init(&chacha20_state, ctx->key, 1, nonce);
-    buf_to_hex(ctx->key, sizeof(ctx->key), HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
-    LOG_DEBUG("Key: %s", HEXBUF);
-
-    buf_to_hex(nonce, sizeof(nonce), HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
-    LOG_DEBUG("Nonce: %s", HEXBUF);
-
-    encrypt_result = chacha20_encrypt(&chacha20_state, out->ciphertext, input->plaintext_len, out->plaintext);
-    chacha20_destroy(&chacha20_state);
-
-    if (encrypt_result < 0) {
-        LOG_ERROR("ChaCha20 encryption failed within AEAD sealing. Error code: %d", encrypt_result);
-        secure_wipe(out->ciphertext, input->plaintext_len);
-        secure_wipe(computed_tag, sizeof(computed_tag));
-        return encrypt_result;
-    }
-
-    secure_wipe(out->ciphertext, input->plaintext_len);
-    return 0;
+    return compute_tag(ctx->key, input, out, out->nonce);
 }
