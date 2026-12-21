@@ -1,3 +1,8 @@
+#ifdef _WIN32
+static inline int not_empty(void) { return 0; }
+
+#else
+
 // === fdopen reimplementation for stack use ===
 #include "types.h"
 #include "utils.h"
@@ -148,3 +153,5 @@ i32 fdopen_stack(StackFile *restrict file, i32 fdesc, const char *restrict mode,
 
     return 0;
 }
+
+#endif

@@ -6,6 +6,7 @@
 #endif
 
 #ifdef _MSC_VER
+#include <stdio.h>
 static inline void flockfile(FILE *file) { _lock_file(file); }
 static inline void funlockfile(FILE *file) { _unlock_file(file); }
 #endif

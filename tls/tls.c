@@ -4,6 +4,8 @@
 #include "types.h"
 #include "utils.h"
 
+#include <inttypes.h>
+
 #define HEADER_LEN 0x05
 
 u16 build_client_hello(u8 *restrict buffer, const char *hostname, u16 hname_len, const u8 *restrict pubkey) {

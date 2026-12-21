@@ -1,6 +1,8 @@
 #include "chacha20.h"
 #include "log.h"
 #include "utils.h"
+
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
