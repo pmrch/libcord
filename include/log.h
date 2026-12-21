@@ -5,6 +5,11 @@
 #define LOG_LEVEL 0
 #endif
 
+#ifdef _MSC_VER
+static inline void flockfile(FILE *file) { _lock_file(file); }
+static inline void funlockfile(FILE *file) { _unlock_file(file); }
+#endif
+
 #ifndef PRINTF_LIKE
 #if defined(__GNUC__) || defined(__clang__)
 #define PRINTF_LIKE(fmt_idx, first_arg) __attribute__((format(printf, fmt_idx, first_arg)))

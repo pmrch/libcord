@@ -7,6 +7,8 @@
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
 #define MAX(x, y) ((x) > (y) ? (x) : (y))
 
+struct StackFile;
+
 #include "constants.h"
 #include "types.h"
 
@@ -53,7 +55,7 @@ i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
 // musl libc fopen() calls fdopen() which allocates on heap temporarily
 // so this is trying to sidestep the problem
-i32 fdopen_stack(StackFile *restrict file, i32 fdesc, const char *restrict mode, u8 *buf, u64 bufsize);
+i32 fdopen_stack(struct StackFile *restrict file, i32 fdesc, const char *restrict mode, u8 *buf, u64 bufsize);
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict hex, u64 hex_cap, HexFormattingOption option) {
