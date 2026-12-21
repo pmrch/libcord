@@ -2,7 +2,6 @@
 #define CDISCORD_POSIX_H
 
 #ifdef _WIN32
-#include "notempty.h"
 static inline int not_empty(void) { return 0; }
 
 #else

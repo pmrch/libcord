@@ -80,15 +80,28 @@
 #define TLS1_2 0x0303
 #define TLS1_3 0x0304
 
-#define APPLICATION_DATA 0x17
-#define TYPE_HANDSHAKE 0x16
-#define HANDSHAKE_MSG_TYPE 0x01
+#define TLS_MESSAGE_HEADER_LENGTH 4U
+
+#define TLS_TYPE_CERTIFICATE 0x0b
+#define TLS_TYPE_APP_DATA 0x17
+#define TLS_TYPE_ENCRYPTED_EXTENSIONS 0x08
+#define TLS_TYPE_HANDSHAKE 0x16
+#define TLS_TYPE_CLIENT_HANDSHAKE 0x01
 #define FAKE_SESSION_LEN 0x20
+
+#define TLS_RANDOM_LENGTH 32U
+#define TLS_EXTENSION_BUF_MAX 128U
+#define TLS_MIN_MESSAGE_LENGTH 44U
+
+#define TLS_AAD_LENGTH 5U
+#define TLS_AUTH_TAG_LENGTH 16U
 
 #define TLS_HANDSHAKE_KEYSIZE 32U
 #define TLS_HANDSHAKE_IV_SIZE 12U
 #define MAX_TLS_CIPHERTEXT_LEN 16640
 
+#define TLS_AES_128_GCM_SHA256 0x1301
+#define TLS_AES_256_GCM_SHA384 0x1302
 #define TLS_CHACHA20_POLY1305_SHA256 0x1303
 #define TLS_COMPRESSION_METHODS_NULL 0x0100
 
@@ -128,13 +141,19 @@
 #define FOURTEEN 0x0eU
 #define FIFTEEN 0x0fU
 
+// fdopen reimplementation constants
+#define BUF_MAX 4096U
+#define UNGET 8U
+
+#define F_APP 128U
+#define F_NOWR 8U
+#define F_NORD 4U
+
 // ChaCha20 constants
 #define CONST_WORD0 0x61707865
 #define CONST_WORD1 0x3320646e
 #define CONST_WORD2 0x79622d32
 #define CONST_WORD3 0x6b206574
-
-#include "notempty.h"
 
 #if defined(__clang__) || defined(__GNUC)
 __attribute__((unused)) static inline int not_empty(void) { return 0; }

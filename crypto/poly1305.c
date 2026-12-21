@@ -129,7 +129,7 @@ void poly1305_init(Poly1305State *restrict state_pub, const u8 *restrict key) {
     state->buf_len = 0;
     memcpy(rbuf, key, sizeof(rbuf));
     memset(state->acc, 0, sizeof(state->acc));
-    memset(state->buf, 0, sizeof(state->acc));
+    memset(state->buf, 0, sizeof(state->buf));
 
     poly1305_clamp(rbuf);
     load_limbs(rbuf, state->r_limbs, 0);

@@ -1,4 +1,5 @@
 #include "chacha20.h"
+#include "log.h"
 #include "utils.h"
 #include <stdio.h>
 #include <string.h>
@@ -21,7 +22,7 @@ static inline void chacha20_inner_round(u32 *restrict words) {
     qround(words, 3, FOUR, NINE, FOURTEEN);
 }
 
-static inline void xor_block(const u8 *restrict input, u8 *restrict out, const u8 *restrict keystream, u64 rounds) {
+static inline void xor_block(const u8 *input, u8 *out, const u8 *restrict keystream, u64 rounds) {
     u64 in_word;
     u64 ks_word;
     u64 out_word;
@@ -74,7 +75,7 @@ void chacha20_block(ChaCha20State *restrict state) {
     memcpy(state_local, ctx->keystream, sizeof(ctx->keystream));
 
     // Serialization step
-    for (u8 i = 0; i < CHACHA_FULL_ROUNDS; i++) { chacha20_inner_round(state_local); }
+    for (u8 j = 0; j < CHACHA_FULL_ROUNDS; j++) { chacha20_inner_round(state_local); }
     for (u8 i = 0; i < CHACHA_WORDS; i++) { state_local[i] += ctx->keystream[i]; }
 
     // Serialization step
@@ -86,30 +87,44 @@ void chacha20_block(ChaCha20State *restrict state) {
 
 void chacha20_get_serialized_n(const ChaCha20State *restrict state, u8 *restrict out_serialized, u64 n_bytes) {
     const ChaCha20StateInternal *ctx = (const ChaCha20StateInternal *)state;
+    if (sizeof(ctx->block) < n_bytes) {
+        LOG_ERROR("Couldn't get %" PRIu64 "bytes of the serialized block", n_bytes);
+        return;
+    }
+
     memcpy(out_serialized, ctx->block, n_bytes);
 }
 
-i8 chacha20_encrypt(ChaCha20State *restrict state, const u8 *restrict plaintext, u64 len, u8 *restrict out) {
-    ChaCha20StateInternal *ctx = (ChaCha20StateInternal *)state; // clang-format off
+i8 chacha20_encrypt(ChaCha20State *restrict state, const u8 *plaintext, u64 len, u8 *out) {
+    ChaCha20StateInternal *restrict ctx = (ChaCha20StateInternal *restrict)state; // clang-format off
+    u8* restrict block = ctx->block;
+    
+    u8 used = ctx->used;
     u64 idx = 0; // clang-format on
 
+    if (len == 0) { return 0; }
+
     // Phase 1: finish off partial block leftovers
-    while (idx < len && ctx->used < CHACHA_BLOCK_BYTES) {
-        out[idx] = plaintext[idx] ^ ctx->block[ctx->used++];
+    while (idx < len && used < CHACHA_BLOCK_BYTES) {
+        out[idx] = plaintext[idx] ^ block[used++];
         idx++;
     }
 
     // Phase 2: Process all available full blocks of 64 bytes
     while (len - idx >= CHACHA_BLOCK_BYTES) {
-        if (ctx->exhausted) { return -1; }
-        chacha20_block((ChaCha20State *)ctx);
+        if (ctx->exhausted) {
+            secure_wipe(out, CHACHA_BLOCK_BYTES);
+            return -1;
+        }
 
+        chacha20_block(state);
         if (++ctx->keystream[COUNTER_INDEX] == 0) { ctx->exhausted = 1; }
-        xor_block(plaintext + idx, out + idx, ctx->block, CHACHA_BLOCK_BYTES);
+
+        xor_block(plaintext + idx, out + idx, block, CHACHA_BLOCK_BYTES);
         idx += CHACHA_BLOCK_BYTES;
 
         // block now fully consumed
-        ctx->used = CHACHA_BLOCK_BYTES;
+        used = CHACHA_BLOCK_BYTES;
     }
 
     // Phase 3: leftover partial block (< 64 bytes), generate one more block and consume part of it
@@ -118,13 +133,14 @@ i8 chacha20_encrypt(ChaCha20State *restrict state, const u8 *restrict plaintext,
         chacha20_block((ChaCha20State *)ctx);
 
         if (++ctx->keystream[COUNTER_INDEX] == 0) { ctx->exhausted = 1; }
-        ctx->used = 0;
+        used = 0;
 
         while (idx < len) {
-            out[idx] = plaintext[idx] ^ ctx->block[ctx->used++];
+            out[idx] = plaintext[idx] ^ ctx->block[used++];
             idx++;
         }
     }
 
+    ctx->used = used;
     return 0;
 }

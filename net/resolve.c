@@ -62,7 +62,7 @@ static inline void encode_hostname(const char *hostname, u32 *final_len, u8 *res
 static inline void print_encoded(const u8 *encoded, u64 len) {
     char hexbuf[3 << 4];
     buf_to_hex(encoded, len, hexbuf, sizeof(hexbuf), UPPERCASE_SPACE);
-    LOG_DEBUG("Encoded hostname: %s", hexbuf);
+    LOG_VERBOSE("Encoded hostname: %s", hexbuf);
 }
 
 static inline void create_packet(u8 *restrict encoded, Lengths *lens, u8 *restrict packet) {
@@ -71,7 +71,7 @@ static inline void create_packet(u8 *restrict encoded, Lengths *lens, u8 *restri
     lens->packet_size = (socklen_t)pk_size;
 
     u16 net_id = generate_random_u16();
-    LOG_DEBUG("ID for query transaction: 0x%04X", net_id);
+    LOG_VERBOSE("ID for query transaction: 0x%04X", net_id);
     // clang-format on
 
     Header head  = {0};
@@ -149,17 +149,17 @@ static inline void decode_answers(Answer *restrict answers, u8 *restrict answers
         output[i] = ipv4_word;
     }
 
-    LOG_DEBUG("Successfully decoded %u answers", lens->decoded_answers);
+    LOG_INFO("Successfully decoded %u DNS answers", lens->decoded_answers);
 }
 
-// NOLINTBEGIN(concurrency-mt-unsafe, bugprone-casting-through-void)
+// NOLINTBEGIN(concurrency-mt-unsafe)
 void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num_results) {
     if (hostname == NULL) {
         LOG_ERROR("%s", "Provided hostname was NULL!");
         return;
     }
 
-    LOG_DEBUG("hostname: %s | results: %p | num_results: %p", hostname, (void *)results, (void *)num_results);
+    LOG_VERBOSE("hostname: %s | results: %p | num_results: %p", hostname, (void *)results, (void *)num_results);
     saddr_in    in_addr = {.sin_family = AF_INET, .sin_port = htons(DNS_PORT), .sin_addr.s_addr = htonl(DNS_SERVER)};
     sock_type_t sock_fd = socket(AF_INET, RSOCK_UDP_TYPE, IPPROTO_UDP);
 
@@ -197,4 +197,4 @@ void get_addr_ipv4(const char *hostname, u32 *restrict results, u8 *restrict num
     *num_results = (u8)lens.decoded_answers;
 }
 
-// NOLINTEND(concurrency-mt-unsafe, bugprone-casting-through-void)
+// NOLINTEND(concurrency-mt-unsafe)

@@ -28,6 +28,9 @@ test_chacha20_diff: test_chacha20_diff.c
 test_poly1305: test_poly1305.c
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS) -lsodium
 
+test_keygen: test_keygen.c
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS) -lsodium
+
 %: %.c
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
 

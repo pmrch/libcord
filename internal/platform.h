@@ -9,6 +9,9 @@
 #include "posix.h"
 #endif
 
+#undef NULL
+#define NULL ((void *)0)
+
 void   start_timer(Timer *timer);
 void   end_timer(Timer *timer);
 double get_timer_ns(Timer *timer);

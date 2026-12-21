@@ -7,6 +7,8 @@
 #include <Windows.h>
 #include <bcrypt.h>
 #include <inttypes.h>
+#include <stdio.h>
+
 #pragma comment(lib, "bcrypt.lib")
 
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer) {
@@ -34,6 +36,21 @@ double get_timer_ns(Timer *timer) {
     return result * ONE_BILLION;
 }
 
+void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len) {
+    FILE *out_bin = fopen(FILENAME, "wb");
+    if (fwrite(src, 1, src_len, out_bin) != src_len) {
+        LOG_ERROR("Failed to write buffer to bin file %s", FILENAME);
+        return;
+    }
+
+    if (fflush(out_bin) != 0) {
+        LOG_ERROR("Failed to flush bytes to file %s", FILENAME);
+        (void)fclose(out_bin);
+    }
+
+    (void)fclose(out_bin);
+}
+
 #else
-__attribute__((unused)) static void dont_flag(void);
+static inline int not_empty(void) { return 0; }
 #endif

@@ -1,6 +1,7 @@
 #include "fe44.h"
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 static void check_mul(const char *name, const u64 a[3], const u64 b[3], const u64 expected[3]) {

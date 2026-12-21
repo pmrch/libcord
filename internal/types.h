@@ -64,6 +64,33 @@ typedef int32_t sock_type_t;
 static const int RSOCK_UDP_TYPE = (SOCK_DGRAM | SOCK_CLOEXEC);
 static const int RSOCK_TCP_TYPE = (SOCK_STREAM | SOCK_CLOEXEC);
 
+typedef struct StackFile {
+    i32 fd;
+    i32 flags;
+    i32 lbf; /* -1 for block-buffered, '\n' for line-buffered */
+
+    u8 *buf;
+    u64 buf_size;
+    u64 rpos, rend;
+    u64 wpos, wbase;
+
+    u64 (*read)(struct StackFile *file, u8 *buf, u64 len);
+    u64 (*write)(struct StackFile *file, const u8 *buf, u64 len);
+    long (*seek)(struct StackFile *file, long offset, i32 whence);
+    i32 (*close)(struct StackFile *file);
+} StackFile;
+
+enum {
+    S_F_PERM = 1 << 0,
+    S_F_NORD = 1 << 1,
+    S_F_NOWR = 1 << 2,
+    S_F_APP  = 1 << 3, /* mirrors musl's F_APP */
+    S_F_EOF  = 1 << 4,
+    S_F_ERR  = 1 << 5,
+    S_F_SVB  = 1 << 6,
+    S_F_OWNS = 1 << 7, /* close fd on close() */
+};
+
 #endif
 
 #endif

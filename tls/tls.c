@@ -13,7 +13,7 @@ u16 build_client_hello(u8 *restrict buffer, const char *hostname, u16 hname_len,
     u16 offset = 0;
 
     // Handshake Header
-    buffer[offset++]  = HANDSHAKE_MSG_TYPE;
+    buffer[offset++]  = TLS_TYPE_CLIENT_HANDSHAKE;
     u16 hs_len_offset = offset;
     offset += 3;
 
@@ -124,7 +124,7 @@ u16 build_client_hello(u8 *restrict buffer, const char *hostname, u16 hname_len,
     offset += BITS32;
     /// Extensions end
 
-    LOG_DEBUG("ext_len_offset: %u | hs_len_offset: %u | offset: %u", ext_len_offset, hs_len_offset, offset);
+    LOG_VERBOSE("ext_len_offset: %u | hs_len_offset: %u | offset: %u", ext_len_offset, hs_len_offset, offset);
 
     // Backfill extension length
     u16 ext_len = (u16)(offset - ext_len_offset - 2);

@@ -68,7 +68,7 @@ static i8 decode_server_pubkey(const u8 *restrict buf, u16 resp_len, u8 *restric
         return -1;
     }
 
-    if (buf[0] == TYPE_HANDSHAKE) { buf += FIVE; } // Skip the header
+    if (buf[0] == TLS_TYPE_HANDSHAKE) { buf += FIVE; } // Skip the header
     if (is_tls_version(buf)) { buf += 2; }         // Skip TLS version
 
     u8 first = 0;
@@ -103,7 +103,7 @@ static u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, 
         }
 
         LOG_DEBUG("Got record of type: 0x%02x", received[0]);
-        if (received[0] == APPLICATION_DATA) { found_data = 1; }
+        if (received[0] == TLS_TYPE_APP_DATA) { found_data = 1; }
     } while (!found_data);
 
     *b_received = bytes_received;
@@ -125,22 +125,5 @@ void connect_to_server(const char *hostname) {
         return;
     }
 
-    /*
-        // received[bytes_received - 1]
-        u8 aead_tag[TWO_BYTE] = {0};
-        memcpy(aead_tag, received + ((u64)bytes_received - 1 - sizeof(aead_tag)), sizeof(aead_tag));
-        u8 *plain = (u8 *)malloc(enc_len - TWO_BYTE);
-
-        ChaCha20State c_state = {0};
-        chacha20_init(&c_state, hskeys.server_key, 1, hskeys.server_iv);
-        chacha20_encrypt(&c_state, (char *)received + FIVE, enc_len - TWO_BYTE, plain);
-
-        // clang-format off
-        LOG_DEBUG("First bytes: %02x %02x %02x %02x %02x %02x %02x %02x",
-            plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]); // clang-format on
-
-        free(plain);
-    }
-
-    sock_close(sock_fd);*/
+    sock_close(conn.socket);
 }

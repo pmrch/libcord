@@ -2,14 +2,14 @@
 #define UTILS_H
 
 #define EXECUTE_SCOPED
-#define MIN(x, y) (x < y ? x : y)
-#define MAX(x, y) (x > y ? x : y)
+#define FOPEN_BUF_MAX 4096U
+
+#define MIN(x, y) ((x) < (y) ? (x) : (y))
+#define MAX(x, y) ((x) > (y) ? (x) : (y))
 
 #include "constants.h"
-#include "log.h"
 #include "types.h"
 
-#include <inttypes.h>
 #include <string.h>
 
 static const char HEX_TABLE[BITS16]       = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
@@ -51,6 +51,10 @@ void get_formatted_ipv4(u32 word, u8 *restrict out);
 // Generates cryptographically safe random bytes using the OS RNG
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer);
 
+// musl libc fopen() calls fdopen() which allocates on heap temporarily
+// so this is trying to sidestep the problem
+i32 fdopen_stack(StackFile *restrict file, i32 fdesc, const char *restrict mode, u8 *buf, u64 bufsize);
+
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict hex, u64 hex_cap, HexFormattingOption option) {
     u8 is_lowercase    = option == LOWERCASE || option == LOWERCASE_SPACE;
@@ -64,9 +68,7 @@ static inline void buf_to_hex(const u8 *restrict buf, u64 buflen, char *restrict
     if (hex_cap == 0) { return; }
     memset(hex, 0, hex_cap);
 
-    if (iter_count < buflen) { LOG_WARN("Hex buffer will truncate: %" PRIu64 " -> %" PRIu64, buflen, required_cap); }
     const char *const HEX_TABLE_LOCAL = is_lowercase ? HEX_TABLE : HEX_TABLE_UPPER;
-
     for (u64 i = 0; i < iter_count; i++) {
         u8 cur_byte = buf[i];
 

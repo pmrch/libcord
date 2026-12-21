@@ -31,6 +31,9 @@ typedef enum {
     TLS_HS_SEND_CLIENT_HELLO,
     TLS_HS_WAIT_SERVER_HELLO,
     TLS_HS_PROCESS_SERVER_HELLO,
+    TLS_HS_PROCESS_ENCRYPTED_EXTENSIONS,
+    TLS_HS_PROCESS_CERTIFICATE,
+    TLS_HS_PROCESS_CERTIFICATE_VERIFY,
     TLS_HS_WAIT_CCS,
     TLS_HS_WAIT_CCS_RECORD,
     TLS_HS_WAIT_ENCRYPTED_EXTENSIONS,
@@ -44,14 +47,18 @@ typedef enum {
 } TlsHandshakeState;
 
 typedef enum {
-    TLS_OK,
+    TLS_OK = 0,
     TLS_WANT_READ,
     TLS_WANT_WRITE,
+    TLS_ERR_INVALID_ARG,
+    TLS_ERR_TRUNCATED_RECORD,
     TLS_ERR_UNEXPECTED_MESSAGE,
+    TLS_ERR_INVALID_KEY_SHARE,
     TLS_ERR_INVALID_CERTIFICATE,
     TLS_ERR_INVALID_FINISHED,
     TLS_ERR_RANDOM_GEN,
     TLS_ERR_CRYPTO,
+    TLS_ERR_ALLOC,
     TLS_ERR_TRANSPORT
 } TlsResult;
 
@@ -90,6 +97,8 @@ typedef struct {
 typedef struct {
     u8  received[MAX_TLS_CIPHERTEXT_LEN];
     u64 bytes_received;
+    u64 bytes_processed;
+    u64 carry_offset;
 } TlsHandshakeIO;
 
 typedef struct {
@@ -123,6 +132,17 @@ typedef struct {
 TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port);
 TlsResult tls_handshake(TlsConnection *restrict conn);
 
+static inline u8 is_cipher_suite(const u8 *restrict buf) {
+    u16 val = (u16)((u16)buf[0] << ONE_BYTE | buf[1]);
+
+    switch (val) {
+        case TLS_AES_128_GCM_SHA256:
+        case TLS_CHACHA20_POLY1305_SHA256:
+        case TLS_AES_256_GCM_SHA384: return 1;
+        default: return 0;
+    }
+}
+
 static inline u8 is_tls_version(const u8 *restrict buf) {
     u16 val = (u16)((u16)buf[0] << ONE_BYTE | buf[1]); // clang-format off
 
@@ -131,5 +151,14 @@ static inline u8 is_tls_version(const u8 *restrict buf) {
         default: { return 0; }
     }
 } // clang-format on
+
+static inline const char *strcsuite(u16 cipher_suite) {
+    switch (cipher_suite) {
+        case TLS_CHACHA20_POLY1305_SHA256: return "ChaCha20-Poly1305-SHA256";
+        case TLS_AES_256_GCM_SHA384: return "AES-256-GCM-SHA384";
+        case TLS_AES_128_GCM_SHA256: return "AES-128-GCM-SHA256";
+        default: return "Unknown";
+    }
+}
 
 #endif

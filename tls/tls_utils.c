@@ -1,6 +1,10 @@
-#include "tls_utils.h"
+#include <inttypes.h>
+#include <string.h>
+
+#include "constants.h"
 #include "hkdf.h"
 #include "tls.h"
+#include "tls_utils.h"
 
 #include "curve25519.h"
 #include "log.h"
@@ -15,37 +19,79 @@
 #define HKDF_EXPAND_LABEL(secret, label, context, out) \
     hkdf_expand_label((secret), sizeof((secret)), (label), (context), (context) == NULL ? 0 : sizeof((context)), (out), sizeof((out)))
 
-i8 decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restrict pubkey_out) {
+static inline void consume(const u8 *restrict *restrict cursor, u64 *restrict remaining, u64 amount) {
+    if (*remaining < amount) { return; }
+
+    *cursor += amount;
+    *remaining -= amount;
+}
+
+TlsResult decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restrict pubkey_out) {
+    u16 key_share_data_rem = 0;
+    u8  next_skip_amount   = 0;
+
+    if (resp_len < TLS_MIN_MESSAGE_LENGTH) {
+        LOG_ERROR("Too short response: %" PRIu64 " bytes", resp_len);
+        return TLS_ERR_TRUNCATED_RECORD;
+    }
+
     if (buf == NULL || pubkey_out == NULL) {
-        LOG_ERROR("%s", "Cannot decode server pubkey, in or output buffer was NULL");
-        return -1;
+        LOG_ERROR("%s", "Cannot decode server pubkey, input or output buffer was NULL");
+        return TLS_ERR_INVALID_ARG;
     }
 
-    if (buf[0] == TYPE_HANDSHAKE) { buf += FIVE; } // Skip the header
-    if (is_tls_version(buf)) { buf += 2; }         // Skip TLS version
+    // Skip the record header if not stripped before
+    if (buf[0] == TLS_TYPE_HANDSHAKE && is_tls_version(buf + 1)) { buf += FIVE; }
 
-    u8 first = 0;
-    u8 other = 0;
+    // Message header found
+    if (buf[0] == 0x02) {
+        buf += 4; // Skip message header
+        buf += 2; // And also skip TLS version
+    }
 
-    u16 offset = 0;
-    for (u64 i = 0; i < resp_len; i++, offset++) {
-        other = buf[i];
-        if (i != 0x00 && other == TLS_EXT_KEY_SHARE && buf[i - 1] == 0x00) { first = buf[i - 1]; }
+    // Skip Server random, only skip 32 bytes if there is enough
+    if (resp_len >= TLS_RANDOM_LENGTH) { consume(&buf, &resp_len, TLS_RANDOM_LENGTH); }
 
-        if (((first << ONE_BYTE) | other) == TLS_EXT_KEY_SHARE) {
-            offset--;
-            break;
+    // Skip session ID if available
+    switch (buf[0]) {
+        case 0x00: consume(&buf, &resp_len, 1); break;
+        default: consume(&buf, &resp_len, buf[0] + 1); break;
+    }
+
+    // Skip Cipher Suite
+    consume(&buf, &resp_len, 2);
+
+    // Skip compression
+    switch (buf[0]) {
+        case 0x01:
+        case 0x02:
+        case 0x03: next_skip_amount = buf[0]; break;
+        case 0x00: next_skip_amount = 1; break;
+        default: next_skip_amount = 0; break;
+    }
+
+    consume(&buf, &resp_len, next_skip_amount);
+    consume(&buf, &resp_len, 2); // Skip extensions length
+
+    if (((u16)buf[0] << ONE_BYTE | buf[1]) == TLS_EXT_KEY_SHARE) {
+        buf += SIX; // Skip extension type, total data, and algorithm
+        key_share_data_rem = (u16)((u16)buf[0] << ONE_BYTE | buf[1]);
+
+        if (key_share_data_rem != X25519_KEYSIYZE) {
+            LOG_ERROR("INVALID KEY SIZE CALCULATED: %u", key_share_data_rem);
+            return TLS_ERR_INVALID_KEY_SHARE;
         }
+
+        buf += 2; // skip to the actual key
+        memcpy(pubkey_out, buf, X25519_KEYSIYZE);
     }
 
-    offset += EIGHT; // Skip the extension type, length, name, kex len
-    for (u8 i = 0; i < (1 << FIVE); i++) { pubkey_out[i] = buf[offset + i]; }
-    return 0;
+    return TLS_OK;
 }
 
 void calculate_handshake_keys(TlsHandshakeContext *restrict ctx) {
     // From the RFC: empty_hash = SHA384("")
-    u8 empty_hash[HASH_LEN];
+    u8 empty_hash[HASH_LEN] = {0};
 
     // Declare required buffers
     u8 client_hs[HASH_LEN];
@@ -62,7 +108,6 @@ void calculate_handshake_keys(TlsHandshakeContext *restrict ctx) {
 
     // early_secret = HKDF-Extract(salt: 00, key: 00...)
     HKDF_EXTRACT(NULL, ctx->crypto.early_secret, initial_zeros);
-
     // derived_secret = HKDF-Expand-Label(key: early_secret, label: "derived", ctx: empty_hash, len: 48)
     HKDF_EXPAND_LABEL(ctx->crypto.early_secret, "derived", empty_hash, derived);
 

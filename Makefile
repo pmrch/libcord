@@ -1,21 +1,45 @@
 CC = clang
 
 DEFINES = -D_POSIX_C_SOURCE=200809L -DLOG_LEVEL=0 -D_GNU_SOURCE
+EXCLUDED_WARNS = -Wno-covered-switch-default -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-padded
 
 DEBUG_FLAGS = -g -O1 -fsanitize=address,leak,undefined -fno-omit-frame-pointer
-STRICT_FLAGS = -Weverything -Wall -Wno-unsafe-buffer-usage -Wno-declaration-after-statement -Wno-padded
-RFLAGS = -Rpass=regalloc -Rpass-missed=regalloc -Rpass-analysis=regalloc
-OPT = -O3 -march=native -flto -mllvm -inline-threshold=1000 -fno-math-errno -fomit-frame-pointer
+STRICT_FLAGS = -Weverything -Wall $(EXCLUDED_WARNS)
+OPT = -O3 -march=native -mllvm -inline-threshold=325 -fno-math-errno -fomit-frame-pointer
+
+# SAN START
+ASAN_FLAGS = -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+MSAN_FLAGS = -g -O1 -fsanitize=memory,undefined -fsanitize-memory-track-origins=2 -fno-omit-frame-pointer -fPIE
+VALGRIND_FLAGS = -g -O1 -fno-omit-frame-pointer
+
+SAN_CFLAGS = $(ASAN_FLAGS)
+SAN_LDFLAGS = -fsanitize=address,undefined
+# SAN END
+
+REGALLOC = -Rpass=regalloc -Rpass-missed=regalloc -Rpass-analysis=regalloc
+VECTORIZE = -Rpass=loop-vectorize -Rpass-missed=loop-vectorize -Rpass-analysis=loop-vectorize
+INLINE = -Rpass-missed=inline -Rpass-analysis=inline
+RFLAGS = $(VECTORIZE)
+
 
 #CFLAGS = -std=c99 $(DEBUG_FLAGS) $(DEFINES) -xc
-#CFLAGS = -g -O3 -fsanitize=address,leak,undefined -fno-omit-frame-pointer -march=native $(DEFINES) -xc
-CFLAGS = -std=c99 $(OPT) -fstack-usage $(DEFINES) -xc $(STRICT_FLAGS)
+#CFLAGS = -std=c99 -g -O1 -fsanitize=address,leak,undefined -fno-omit-frame-pointer $(DEFINES) -xc
+#CFLAGS = -std=c99 $(OPT) -fstack-usage $(DEFINES) -xc $(STRICT_FLAGS)
+CFLAGS = -std=c99 $(SAN_CFLAGS) $(DEFINES) -xc $(STRICT_FLAGS)
 
 #LDFLAGS = -fsanitize=address,leak,undefined
-LDFLAGS = -flto -static
+#LDFLAGS = -flto=thin -static
+LDFLAGS = $(SAN_LDFLAGS)
+
 INCLUDE = -Iinclude -Iinternal
 
-SRC := $(shell find crypto net tls utils -name "*.c")
+ALL_SRC := $(shell find crypto net tls utils msvc win32 -name "*.c" 2>/dev/null)
+
+ifeq ($(OS),Windows_NT)
+    SRC := $(filter-out %_posix.c,$(ALL_SRC))
+else
+    SRC := $(filter-out %_win32.c %_msvc.c win32/% msvc/%,$(ALL_SRC))
+endif
 
 OBJ := $(patsubst %.c,build/%.o,$(SRC))
 OBJ_ASM := $(patsubst %.c,build/asm/%.s,$(SRC))
@@ -23,13 +47,17 @@ OBJ_ASM := $(patsubst %.c,build/asm/%.s,$(SRC))
 OBJ_DYN := $(patsubst %.c,build_dyn/%.o,$(SRC))
 OBJ_DYN_ASM := $(patsubst %.c,build_dyn/asm/%.s,$(SRC))
 
+/tmp/libcord-remarks/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(RFLAGS) $(INCLUDE) -c $< -o $@
+
 build/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
 
 build/asm/%.s: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(INCLUDE) $< -S -masm=intel -fno-asynchronous-unwind-tables -o $@ | grep -A30 poly1305_tags_equal
+	$(CC) $(CFLAGS) $(INCLUDE) $< -S -masm=intel -fno-asynchronous-unwind-tables -o $@
 
 build_dyn/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -51,15 +79,17 @@ static:
 dyn: clean
 	@bear -- $(MAKE) lib_dyn
 
-bin/cdc: tests/main.c
+bin/cdiscord: tests/main.c
 	@mkdir -p bin
 	$(CC) $(CFLAGS) tests/main.c $(INCLUDE) -Llib -lcord -o bin/cdiscord  $(LDFLAGS)
+
+remarks: $(patsubst build/%.o,/tmp/libcord-remarks/%.o,$(OBJ))
 
 bin:
 	$(MAKE) clean
 	$(MAKE) static
-	$(MAKE) bin/cdc
-#	@strip bin/cdiscord
+	$(MAKE) bin/cdiscord
+#@strip bin/cdiscord
 
 test_on_ci:
 	$(MAKE) clean
@@ -90,6 +120,25 @@ clean:
 	@rm -rf bin/*
 	@rm -rf compile_commands.json
 	@rm -rf deps/donna/*.o
+	@rm -rf /tmp/libcord-remarks/*
 	$(MAKE) -C tests clean
+
+# Memchck rules
+asan:
+	$(MAKE) SAN_CFLAGS='$(ASAN_FLAGS)' SAN_LDFLAGS='-fsanitize=address,undefined' bin
+
+msan:
+	$(MAKE) SAN_CFLAGS='$(MSAN_FLAGS)' SAN_LDFLAGS='-fsanitize=memory,undefined -pie' bin
+
+memcheck:
+	$(MAKE) clean
+	$(MAKE) SAN_CFLAGS='$(VALGRIND_FLAGS)' SAN_LDFLAGS='' bin
+	valgrind \
+	    --tool=memcheck \
+	    --leak-check=full \
+	    --show-leak-kinds=all \
+	    --track-origins=yes \
+	    --error-exitcode=1 \
+	    ./bin/cdiscord
 
 .PHONY: bin bin/cdc clean asm test test_on_ci

@@ -11,6 +11,6 @@ TlsResult generate_client_keypair(TlsKeyExchange *restrict kex);
 u16 get_cipher(const u8 *restrict buf, u64 buflen);
 u16 get_application_data_len(sock_type_t sock_fd, u8 *restrict received, u64 maxlen, i64 *restrict b_received);
 
-i8 decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restrict pubkey_out);
+TlsResult decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restrict pubkey_out);
 
 #endif

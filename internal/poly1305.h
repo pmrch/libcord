@@ -27,9 +27,6 @@ void poly1305_finish(Poly1305State *restrict state, u8 *restrict tag);
 // Safely wipe all associated data
 void poly1305_destroy(Poly1305State *restrict state_pub);
 
-// Generate the AEAD key
-void poly1305_keygen(const u8 *restrict key, u8 *restrict out, const u8 *restrict nonce);
-
 // Used for testing or verifying tag match
 static inline int poly1305_tags_equal(const u8 *restrict left, const u8 *restrict right, size_t len) {
     u8 diff = 0;

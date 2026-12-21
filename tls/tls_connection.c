@@ -6,21 +6,23 @@
 #include "utils.h"
 
 TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostname, u16 port) {
+    u32 addresses[DECODED_ANSWERS] = {0};
+
+    u32 main_addr;
+    u8  num_decoded;
+
+    memset(conn, 0, sizeof(*conn));
     conn->socket = socket(AF_INET, RSOCK_TCP_TYPE, 0);
     memcpy(conn->hostname, hostname, strlen(hostname));
 
     if (sock_create_fail(conn->socket)) {
-        LOG_ERROR("%s", "Failed to create the socket");
+        LOG_ERROR("%s", "Failed to create the UDP socket");
         conn->socket = 0;
         return TLS_ERR_TRANSPORT;
     }
 
-    u32 addresses[DECODED_ANSWERS] = {0};
-    u8  num_decoded;
-
-    LOG_DEBUG("Got hostname: %s", hostname);
     get_addr_ipv4(hostname, addresses, &num_decoded);
-    u32 main_addr = addresses[0];
+    main_addr = addresses[0];
 
     saddr_in  addr = {.sin_addr.s_addr = htonl(main_addr), .sin_port = htons(port), .sin_family = AF_INET};
     socklen_t len  = sizeof(addr);
@@ -34,5 +36,6 @@ TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostnam
         return TLS_ERR_TRANSPORT;
     }
 
+    LOG_INFO("Successfully established TCP connection to: %s", hostname);
     return TLS_OK;
 }

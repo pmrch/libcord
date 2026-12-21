@@ -1,12 +1,24 @@
-#include "log.h"
 #include "platform.h"
+#include "types.h"
 #include "utils.h"
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
+
+//__func__, __LINE__, __FILE__
+#undef LOG_ERROR
+
+#ifdef stderr
+#undef stderr
+#endif
+
+#define LOG_ERROR(fmt, ...) ((void)fprintf(stderr, "\x1b[31m[ERROR]: [%s:%d:%s]" fmt, __func__, __LINE__, __FILE__, __VA_ARGS__))
+typedef struct winsize Winsize;
 
 // NOLINTBEGIN(concurrency-mt-unsafe)
 i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer) {
@@ -32,7 +44,20 @@ i8 generate_random_bytes(u64 num_bytes, u8 *restrict buffer) {
     return 0;
 }
 
+// NOLINTEND(concurrency-mt-unsafe)
+// Timer specific code
 void   start_timer(Timer *timer) { clock_gettime(CLOCK_MONOTONIC, &timer->start); }
 void   end_timer(Timer *timer) { clock_gettime(CLOCK_MONOTONIC, &timer->end); }
 double get_timer_ns(Timer *timer) { return get_clk_ns(&timer->start, &timer->end); }
-// NOLINTEND(concurrency-mt-unsafe)
+
+void write_buf_to_file(str_ref FILENAME, ro_bytes_r src, u64 src_len) {
+    i32 file_d = open(FILENAME, O_CLOEXEC | O_WRONLY | O_CREAT);
+    if (file_d < 0) { return; }
+
+    if (write(file_d, src, src_len) < 0) {
+        LOG_ERROR("Failed to write buffer to bin file %s", FILENAME);
+        return;
+    }
+
+    close(file_d);
+}
