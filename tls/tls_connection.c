@@ -15,6 +15,7 @@ TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostnam
     conn->socket = socket(AF_INET, RSOCK_TCP_TYPE, 0);
     memcpy(conn->hostname, hostname, strlen(hostname));
 
+    conn->connected = 0;
     if (sock_create_fail(conn->socket)) {
         LOG_ERROR("%s", "Failed to create the UDP socket");
         conn->socket = 0;
@@ -36,6 +37,7 @@ TlsResult tls_connect(TlsConnection *restrict conn, const char *restrict hostnam
         return TLS_ERR_TRANSPORT;
     }
 
+    conn->connected = 1;
     LOG_INFO("Successfully established TCP connection to: %s", hostname);
     return TLS_OK;
 }

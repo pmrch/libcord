@@ -3,6 +3,7 @@
 
 #include "constants.h"
 #include "types.h"
+#include "utils.h"
 
 #define WORD_BITS 32
 #define SHA256_BLOCK_SIZE 64
@@ -58,17 +59,6 @@ static const u32 CONST_TABLE[BITS64] = {
     0xc67178f2
 };
 // clang-format on
-
-static inline u32 load_be32(const u8 *restrict bytes) {
-    return (((u32)bytes[0] << (THREE_BYTE)) | (u32)bytes[1] << (TWO_BYTE) | (u32)bytes[2] << ONE_BYTE) | (u32)bytes[3];
-}
-
-static inline void store_be32(u8 *buf, u32 src) {
-    buf[0] = (u8)(src >> THREE_BYTE);
-    buf[1] = (u8)(src >> TWO_BYTE);
-    buf[2] = (u8)(src >> ONE_BYTE);
-    buf[3] = (u8)(src);
-}
 
 static inline void sha256_compress(sha256_ctx *restrict ctx, const u8 *restrict block) {
     u32 msgsched[FOUR_BYTE * 2]; // NOLINTNEXTLINE

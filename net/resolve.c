@@ -48,10 +48,10 @@ static inline void encode_hostname(const char *hostname, u32 *final_len, u8 *res
         if (last_dot != NULL) {
             *last_dot = num_chars;
         } else {
-            buf[0]   = num_chars;
-            last_dot = buf_ptr;
+            buf[0] = num_chars;
         }
 
+        last_dot  = buf_ptr;
         num_chars = 0;
         buf_ptr++;
     }
@@ -60,7 +60,7 @@ static inline void encode_hostname(const char *hostname, u32 *final_len, u8 *res
 }
 
 static inline void print_encoded(const u8 *encoded, u64 len) {
-    char hexbuf[3 << 4];
+    char hexbuf[3 << SIX];
     buf_to_hex(encoded, len, hexbuf, sizeof(hexbuf), UPPERCASE_SPACE);
     LOG_VERBOSE("Encoded hostname: %s", hexbuf);
 }

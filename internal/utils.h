@@ -94,28 +94,20 @@ static inline u64 load_le64(const u8 *restrict bytes) {
     return result;
 }
 
-// Converts 16 bytes of little endian to 128-bit unsigned integer
-static inline u128 load_le128(const u8 *restrict bytes) {
-    u128 result;
-    u64  lower64 = load_le64(bytes);
-    u64  upper64 = load_le64(bytes + EIGHT);
-
-    result = u64_to_u128(lower64, upper64);
-    return result;
-}
-
-// Converts 64-bit unsigned integer into 8 Little Endian bytes
-static inline void store_le64(u64 value, u8 *restrict out) {
-    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
-}
-
-static inline void store_be64(u64 value, u8 *restrict out) {
-    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * (ONE_BYTE - i - 1))) & MASK_BYTE; }
-}
-
 // Bytes here is 4 bytes, the size of a 32-bit unsigned integer
 static inline u32 load_le32(const u8 *restrict bytes) {
     return (u32)bytes[0] | ((u32)bytes[1] << ONE_BYTE) | ((u32)bytes[2] << TWO_BYTE) | ((u32)bytes[3] << THREE_BYTE);
+}
+
+static inline u32 load_be32(const u8 *restrict bytes) {
+    return ((u32)bytes[0] << THREE_BYTE) | ((u32)bytes[1] << TWO_BYTE) | ((u32)bytes[2] << ONE_BYTE) | (u32)bytes[3];
+}
+
+static inline void store_be32(u8 *buf, u32 src) {
+    buf[0] = (u8)(src >> THREE_BYTE);
+    buf[1] = (u8)(src >> TWO_BYTE);
+    buf[2] = (u8)(src >> ONE_BYTE);
+    buf[3] = (u8)(src);
 }
 
 static inline void store_le32(u32 input, u8 *restrict out) {
@@ -123,6 +115,16 @@ static inline void store_le32(u32 input, u8 *restrict out) {
     out[1] = (input >> ONE_BYTE) & MASK_BYTE;
     out[2] = (input >> TWO_BYTE) & MASK_BYTE;
     out[3] = (input >> THREE_BYTE) & MASK_BYTE;
+}
+
+// Converts 64-bit unsigned integer into 8 Big Endian bytes
+static inline void store_be64(u64 value, u8 *restrict out) {
+    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * (ONE_BYTE - i - 1))) & MASK_BYTE; }
+}
+
+// Converts 64-bit unsigned integer into 8 Little Endian bytes
+static inline void store_le64(u64 value, u8 *restrict out) {
+    for (u8 i = 0; i < ONE_BYTE; i++) { out[i] = (u8)(value >> (ONE_BYTE * i)) & MASK_BYTE; }
 }
 
 // Helper to convert hex ASCII character to 4-bit integer

@@ -41,12 +41,12 @@ TlsResult decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restric
     }
 
     // Skip the record header if not stripped before
-    if (buf[0] == TLS_TYPE_HANDSHAKE && is_tls_version(buf + 1)) { buf += FIVE; }
+    if (buf[0] == TLS_TYPE_HANDSHAKE && is_tls_version(buf + 1)) { consume(&buf, &resp_len, FIVE); }
 
     // Message header found
     if (buf[0] == 0x02) {
-        buf += 4; // Skip message header
-        buf += 2; // And also skip TLS version
+        consume(&buf, &resp_len, 4); // Skip message header
+        consume(&buf, &resp_len, 2); // And also skip TLS version
     }
 
     // Skip Server random, only skip 32 bytes if there is enough
@@ -72,6 +72,11 @@ TlsResult decode_server_pubkey(const u8 *restrict buf, u64 resp_len, u8 *restric
 
     consume(&buf, &resp_len, next_skip_amount);
     consume(&buf, &resp_len, 2); // Skip extensions length
+
+    while (((u16)buf[0] << ONE_BYTE | buf[1]) != TLS_EXT_KEY_SHARE) {
+        buf++;
+        resp_len--;
+    }
 
     if (((u16)buf[0] << ONE_BYTE | buf[1]) == TLS_EXT_KEY_SHARE) {
         buf += SIX; // Skip extension type, total data, and algorithm

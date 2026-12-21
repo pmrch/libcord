@@ -17,6 +17,7 @@
 
 #include <Windows.h>
 #include <intrin.h>
+#include <stdio.h>
 
 typedef struct {
     LARGE_INTEGER start;
@@ -86,6 +87,8 @@ static inline int init_sock(void) {
 }
 
 static inline void secure_wipe(void *ptr, size_t len) { SecureZeroMemory(ptr, len); }
+static inline void flockfile(FILE *file) { _lock_file(file); }
+static inline void funlockfile(FILE *file) { _unlock_file(file); }
 
 #endif
 #endif

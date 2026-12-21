@@ -8,7 +8,7 @@ STRICT_FLAGS = -Weverything -Wall $(EXCLUDED_WARNS)
 OPT = -O3 -march=native -mllvm -inline-threshold=325 -fno-math-errno -fomit-frame-pointer
 
 # SAN START
-ASAN_FLAGS = -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+ASAN_FLAGS = -g -O1 -fsanitize=address,undefined,leak -fno-omit-frame-pointer
 MSAN_FLAGS = -g -O1 -fsanitize=memory,undefined -fsanitize-memory-track-origins=2 -fno-omit-frame-pointer -fPIE
 VALGRIND_FLAGS = -g -O1 -fno-omit-frame-pointer
 

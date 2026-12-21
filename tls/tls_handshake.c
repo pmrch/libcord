@@ -188,9 +188,6 @@ static TlsResult tls_extract_certificate(TlsHandshakeContext *restrict ctx) {
     certificate_length = ((u32)certificate_src[0] << TWO_BYTE) | ((u32)certificate_src[1] << ONE_BYTE) | ((u32)certificate_src[2]);
     LOG_DEBUG("Got %u bytes of certificates", certificate_length);
 
-    certificate = (u8 *)malloc(certificate_length);
-    if (certificate == NULL) { return TLS_ERR_ALLOC; }
-
     certificate_src += 3;
     ctx->io.carry_offset += 3;
 
@@ -198,12 +195,10 @@ static TlsResult tls_extract_certificate(TlsHandshakeContext *restrict ctx) {
     certificate_src += 3;
     ctx->io.carry_offset += 3;
 
-    memcpy(certificate, certificate_src, certificate_length);
-    buf_to_hex(certificate, certificate_length, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
+    buf_to_hex(certificate_src, certificate_length, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Certificate: %s", HEXBUF);
 
     ctx->progress.state = TLS_HS_PROCESS_CERTIFICATE_VERIFY;
-    free(certificate);
     return TLS_OK;
 }
 
@@ -229,6 +224,10 @@ static TlsResult tls_handshake_step(TlsConnection *restrict conn) {
 
 TlsResult tls_handshake(TlsConnection *restrict conn) {
     TlsResult result;
+    if (!conn->connected) {
+        LOG_ERROR("Wasn't connected to a socket! Can't perform handshake with %s", conn->hostname);
+        return TLS_ERR_TRANSPORT;
+    }
 
     while (conn->handshake.progress.state != TLS_HS_COMPLETE) {
         result = tls_handshake_step(conn);

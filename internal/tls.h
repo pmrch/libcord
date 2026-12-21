@@ -123,6 +123,7 @@ typedef struct {
     /* Socket and TLS details */
     TlsState    state;
     sock_type_t socket;
+    uint8_t     connected;
     uint16_t    version;
     uint16_t    cipher_suite;
 
