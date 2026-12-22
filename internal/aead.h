@@ -36,12 +36,6 @@ typedef struct {
     u8 *tag;
 } SealOut;
 
-typedef enum {
-    AES_128_GCM_SHA256,
-    AES_256_GCM_SHA384,
-    CHACHA20_POLY1305_SHA256,
-} Algo;
-
 i8 chacha20_poly1305_seal(ro_bytes_r key, u32 send_counter, ro_bytes_r nonce, rw_bytes_r ciphertext, ro_bytes_r plaintext, u64 pt_len);
 i8 compute_chacha20_poly1305_tag(ro_bytes_r key, SealIn *restrict input, SealOut *restrict out, ro_bytes_r nonce, ro_bytes_r ctext);
 i8 chacha20_poly1305_open(u8 *restrict key, SealIn *restrict input, OpenOut *restrict out, ro_bytes_r nonce);

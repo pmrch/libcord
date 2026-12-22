@@ -90,7 +90,7 @@ static TlsResult tls_recv_ccs_record(TlsHandshakeContext *restrict ctx, sock_typ
     return TLS_OK;
 }
 
-static TlsResult tls_decrypt_all(TlsHandshakeContext *restrict ctx, u16) {
+static TlsResult tls_decrypt_all(TlsHandshakeContext *restrict ctx, u16 cipher_suite) {
     u8 *restrict ciphertext;
     const u8 *restrict tag;
 
@@ -112,9 +112,8 @@ static TlsResult tls_decrypt_all(TlsHandshakeContext *restrict ctx, u16) {
     LOG_VERBOSE("Derived nonce: %s", HEXBUF);
     memcpy(aad, ctx->io.received, sizeof(aad));
 
-    // clang-format off
     ciphertext = ctx->io.received + sizeof(aad);
-    tag = ctx->io.received + sizeof(aad) + ciphertext_length;
+    tag        = ctx->io.received + sizeof(aad) + ciphertext_length;
 
     LOG_DEBUG("Bytes received: %lu", ctx->io.bytes_received);
     LOG_DEBUG("Ciphertext length: %lu", ciphertext_length);
@@ -123,8 +122,7 @@ static TlsResult tls_decrypt_all(TlsHandshakeContext *restrict ctx, u16) {
     buf_to_hex(tag, TLS_AUTH_TAG_LENGTH, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Tag: %s", HEXBUF);
 
-    // clang-format on
-    aead_init(&aead, srv->key, CHACHA20_POLY1305_SHA256, srv->iv);
+    aead_init(&aead, srv->key, match_csuite(cipher_suite), srv->iv);
     input  = (SealIn){.aad = aad, .aad_len = sizeof(aad), .plaintext = ciphertext, .plaintext_len = ciphertext_length};
     output = (OpenOut){.ciphertext = ciphertext, .plaintext = ciphertext, .tag = tag};
 
@@ -160,6 +158,9 @@ static TlsResult tls_extract_eext(TlsHandshakeContext *restrict ctx) {
     buf_to_hex(extension_buf, handshake_data_len, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Encrypted extensions: %s", HEXBUF);
 
+    // Append the EncryptedExtensions to the running transcript hash
+    sha256_update(&ctx->transcript, extension_buf, handshake_data_len);
+
     inout->carry_offset = handshake_data_len;
     ctx->progress.state = TLS_HS_PROCESS_CERTIFICATE;
     return TLS_OK;
@@ -168,13 +169,15 @@ static TlsResult tls_extract_eext(TlsHandshakeContext *restrict ctx) {
 static TlsResult tls_extract_certificate(TlsHandshakeContext *restrict ctx) {
     u32 handshake_data_len;
     u32 certificate_length;
-    u8 *restrict certificate;
 
     const u8 *restrict certificate_src = ctx->io.received + ctx->io.carry_offset;
     if (certificate_src[0] != TLS_TYPE_CERTIFICATE) { return TLS_ERR_UNEXPECTED_MESSAGE; }
 
     handshake_data_len = ((u32)certificate_src[1] << TWO_BYTE) | ((u32)certificate_src[2] << ONE_BYTE) | ((u32)certificate_src[3]);
     LOG_DEBUG("Handshake data length: %u", handshake_data_len);
+
+    // Append Certificate to running hash
+    sha256_update(&ctx->transcript, certificate_src, handshake_data_len + TLS_MESSAGE_HEADER_LENGTH);
 
     ctx->io.carry_offset += TLS_MESSAGE_HEADER_LENGTH;
     certificate_src += TLS_MESSAGE_HEADER_LENGTH;
@@ -187,22 +190,28 @@ static TlsResult tls_extract_certificate(TlsHandshakeContext *restrict ctx) {
 
     certificate_length = ((u32)certificate_src[0] << TWO_BYTE) | ((u32)certificate_src[1] << ONE_BYTE) | ((u32)certificate_src[2]);
     LOG_DEBUG("Got %u bytes of certificates", certificate_length);
+    ctx->io.carry_offset += certificate_length;
 
     certificate_src += 3;
     ctx->io.carry_offset += 3;
 
     certificate_length = ((u32)certificate_src[0] << TWO_BYTE) | ((u32)certificate_src[1] << ONE_BYTE) | ((u32)certificate_src[2]);
-    certificate_src += 3;
-    ctx->io.carry_offset += 3;
+    LOG_DEBUG("Got %u bytes of certificate", certificate_length);
 
+    certificate_src += 3;
     buf_to_hex(certificate_src, certificate_length, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
     LOG_DEBUG("Certificate: %s", HEXBUF);
 
+    LOG_DEBUG("%" PRIu64 " bytes remain", ctx->io.bytes_received - ctx->io.carry_offset);
     ctx->progress.state = TLS_HS_PROCESS_CERTIFICATE_VERIFY;
     return TLS_OK;
 }
 
 static TlsResult tls_extract_certificate_verify(TlsHandshakeContext *restrict ctx) {
+    const u8 *restrict cert_verify = ctx->io.received + ctx->io.carry_offset;
+    buf_to_hex(cert_verify, ctx->io.bytes_received - ctx->io.carry_offset, HEXBUF, sizeof(HEXBUF), LOWERCASE_SPACE);
+    LOG_DEBUG("Certificate Verify: %s", HEXBUF);
+
     ctx->progress.state = TLS_HS_COMPLETE;
     return TLS_OK;
 }

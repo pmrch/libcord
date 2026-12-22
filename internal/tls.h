@@ -162,4 +162,13 @@ static inline const char *strcsuite(u16 cipher_suite) {
     }
 }
 
+static inline Algo match_csuite(u16 cipher_suite) {
+    switch (cipher_suite) {
+        case TLS_CHACHA20_POLY1305_SHA256: return CHACHA20_POLY1305_SHA256;
+        case TLS_AES_128_GCM_SHA256: return AES_128_GCM_SHA256;
+        case TLS_AES_256_GCM_SHA384: return AES_256_GCM_SHA384;
+        default: return CHACHA20_POLY1305_SHA256;
+    }
+}
+
 #endif

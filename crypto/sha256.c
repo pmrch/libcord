@@ -55,6 +55,11 @@ void sha256_update(sha256_ctx *restrict ctx, const u8 *restrict data, size_t len
     }
 }
 
+void sha256_final_nondestruct(sha256_ctx *restrict ctx, u8 *restrict out) {
+    sha256_ctx copy = *ctx;
+    sha256_final(&copy, out);
+}
+
 void sha256_final(sha256_ctx *restrict ctx, u8 *restrict out) {
     u32 index = ctx->buffer_len;
 

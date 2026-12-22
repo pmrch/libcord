@@ -91,6 +91,12 @@ enum {
     S_F_OWNS = 1 << 7, /* close fd on close() */
 };
 
+typedef enum {
+    AES_128_GCM_SHA256,
+    AES_256_GCM_SHA384,
+    CHACHA20_POLY1305_SHA256,
+} Algo;
+
 #endif
 
 #endif

@@ -5,9 +5,9 @@
 #include "types.h"
 #include "utils.h"
 
-#define WORD_BITS 32
-#define SHA256_BLOCK_SIZE 64
-#define SHA256_DIGEST_SIZE 32
+#define WORD_BITS 32U
+#define SHA256_BLOCK_SIZE 64U
+#define SHA256_DIGEST_SIZE 32U
 
 // Constant message schedula index offsets
 #define WC2 2
@@ -41,6 +41,9 @@ void sha256_update(sha256_ctx *ctx, const u8 *data, size_t len);
 
 // Out must be exactly 32 bytes
 void sha256_final(sha256_ctx *ctx, u8 *restrict out);
+
+// Out must be exactly 32 bytes, this version of final doesn't mutate ctx
+void sha256_final_nondestruct(sha256_ctx *restrict ctx, u8 *restrict out);
 
 // The output must be 32 bytes buffer
 void hmac_sha256(const u8 *key, size_t key_len, const u8 *data, size_t data_len, u8 *restrict out);

@@ -109,7 +109,7 @@ void calculate_handshake_keys(TlsHandshakeContext *restrict ctx) {
     sha256_ctx tmp;
     sha256_init(&tmp);
     sha256_final(&tmp, empty_hash);
-    sha256_final(&ctx->transcript, hello_hash);
+    sha256_final_nondestruct(&ctx->transcript, hello_hash);
 
     // early_secret = HKDF-Extract(salt: 00, key: 00...)
     HKDF_EXTRACT(NULL, ctx->crypto.early_secret, initial_zeros);
